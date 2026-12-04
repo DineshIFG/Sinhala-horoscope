@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../engine/constants.dart';
 import '../engine/dasha.dart';
@@ -221,8 +221,35 @@ class _PalapalaTab extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.title, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
-              for (final p in s.paragraphs)
-                Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(p, style: const TextStyle(height: 1.5))),
+              if (s.intro != null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    s.intro!,
+                    style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
+                  ),
+                ),
+              for (final p in s.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (p.heading != null)
+                      Text(
+                        p.heading!,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    Text(p.text, style: const TextStyle(height: 1.5)),
+                  ]),
+                ),
             ]),
           ),
         ),
