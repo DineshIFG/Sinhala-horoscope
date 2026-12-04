@@ -54,13 +54,23 @@ class _ChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width;
     final line = Paint()
-      ..color = scheme.onSurface.withValues(alpha: 0.7)
-      ..strokeWidth = 1.4
+      ..color = scheme.primary.withValues(alpha: 0.75)
+      ..strokeWidth = 1.6
       ..style = PaintingStyle.stroke;
-    final bg = Paint()..color = scheme.surfaceContainerHighest;
+    final bg = Paint()..color = Color.alphaBlend(
+        const Color(0xFFD4A537).withValues(alpha: 0.06), scheme.surface);
 
     canvas.drawRect(Offset.zero & size, bg);
-    canvas.drawRect(Offset.zero & size, line);
+    // Lagna house (top diamond) highlighted in gold.
+    final lagnaHouse = Path()
+      ..moveTo(s / 2, 0)
+      ..lineTo(s * 0.75, s * 0.25)
+      ..lineTo(s / 2, s / 2)
+      ..lineTo(s * 0.25, s * 0.25)
+      ..close();
+    canvas.drawPath(lagnaHouse, Paint()..color = const Color(0xFFD4A537).withValues(alpha: 0.18));
+    canvas.drawRect(Offset.zero & size, line..strokeWidth = 2.2);
+    line.strokeWidth = 1.6;
     canvas.drawLine(Offset.zero, Offset(s, s), line);
     canvas.drawLine(Offset(s, 0), Offset(0, s), line);
     final diamond = Path()

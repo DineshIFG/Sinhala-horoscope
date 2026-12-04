@@ -11,6 +11,21 @@ place; the app calculates:
 
 All calculation runs on the phone, offline.
 
+## New in v2
+
+- Saved profiles on the phone (SharedPreferences, JSON), with backup / restore
+- Porondam: the 10 main porondam (nakath, gana, mahendra, stree deergha, yoni,
+  rashi, rashyadhipathi, vashya, rajju, vedha) + varna, nadi, gothra, dina and
+  papa comparison (`lib/engine/porondam.dart`). Tables still need checking by
+  an astrologer; vruksha, ayush, pakshi, bhootha and linga are not in yet.
+- Place search: 90 Sri Lankan towns + about 1,200 cities abroad with their
+  time zone (`assets/data/places.json`, from GeoNames, CC BY 4.0)
+- New Material 3 UI: home (profiles), porondam, settings
+- AdMob banner + interstitial (max 3 a day) with Google TEST ids
+  (`lib/ads/ad_service.dart`, `AndroidManifest.xml`). Replace with your own
+  ids only for the release build.
+- targetSdk 36 (Play Store requirement from 2026-08-31)
+
 ## How the calculation works
 
 | Step | Code |
@@ -21,7 +36,10 @@ All calculation runs on the phone, offline.
 | Vimshottari dasha | `lib/engine/dasha.dart` |
 | Palapala rules | `lib/palapala/palapala.dart` |
 | Palapala Sinhala text (draft) | `lib/palapala/texts_si.dart` |
-| Town coordinates | `lib/data/places.dart` |
+| Porondam rules and papa | `lib/engine/porondam.dart` |
+| Places (search list) | `assets/data/places.json`, `lib/data/places.dart` |
+| Saved profiles | `lib/data/profile.dart`, `lib/data/profile_store.dart` |
+| Ads | `lib/ads/ad_service.dart` |
 
 ## Run
 

@@ -2,16 +2,52 @@
 /// 1° of longitude = 4 minutes of time, so this is accurate enough for lagna.
 library;
 
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show rootBundle;
+
 class Place {
   const Place(this.name, this.si, this.lat, this.lon,
-      [this.timeZone = 'Asia/Colombo']);
+      [this.timeZone = 'Asia/Colombo', this.country = 'LK']);
   final String name;
   final String si;
   final double lat;
   final double lon;
   final String timeZone;
 
-  String get label => '$si ($name)';
+  /// ISO country code, e.g. LK, AE, GB.
+  final String country;
+
+  String get label {
+    if (si.isNotEmpty) return '$si ($name)';
+    return country == 'LK' ? name : '$name ($country)';
+  }
+
+  bool matches(String q) {
+    final lq = q.toLowerCase().trim();
+    if (lq.isEmpty) return true;
+    return name.toLowerCase().contains(lq) || si.contains(q.trim());
+  }
+}
+
+List<Place>? _cache;
+
+/// All places: Sri Lankan towns first, then cities abroad (largest first).
+/// Loaded once from assets/data/places.json (GeoNames, CC BY 4.0).
+Future<List<Place>> loadPlaces() async {
+  if (_cache != null) return _cache!;
+  try {
+    final raw = await rootBundle.loadString('assets/data/places.json');
+    final list = (jsonDecode(raw)['places'] as List).cast<Map<String, dynamic>>();
+    _cache = [
+      for (final m in list)
+        Place(m['n'] as String, m['s'] as String, (m['la'] as num).toDouble(),
+            (m['lo'] as num).toDouble(), m['tz'] as String, m['c'] as String),
+    ];
+  } catch (_) {
+    _cache = sriLankaPlaces;
+  }
+  return _cache!;
 }
 
 const List<Place> sriLankaPlaces = [
