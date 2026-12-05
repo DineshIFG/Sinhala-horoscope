@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hadahana/engine/constants.dart';
 import 'package:hadahana/engine/dasha.dart';
 import 'package:hadahana/engine/horoscope.dart';
+import 'package:hadahana/palapala/analysis.dart';
+import 'package:hadahana/palapala/areas_si.dart';
 import 'package:hadahana/palapala/palapala.dart';
 import 'package:hadahana/palapala/texts_si.dart';
 
@@ -79,6 +81,58 @@ void main() {
         }
         final grahaSection = sections.last;
         expect(grahaSection.items.length, Graha.values.length);
+      }
+    }
+  });
+
+  test('every life area has texts and one section with a rating', () {
+    for (final a in LifeArea.values) {
+      expect(areaText[a.name], isNotNull, reason: a.name);
+    }
+    for (final g in Graha.values) {
+      expect(careerFields[g.name], isNotNull);
+      expect(studyFields[g.name], isNotNull);
+    }
+    final sections = buildPalapala(_chart(3), now: DateTime.utc(2026, 12, 4));
+    for (final g in PalapalaGroup.values) {
+      expect(sections.where((s) => s.group == g), isNotEmpty, reason: g.name);
+    }
+    for (final a in LifeArea.values) {
+      final s = sections.singleWhere((s) => s.group == PalapalaGroup.of(a));
+      expect(s.stars, inInclusiveRange(1, 5));
+      expect(s.items.any((i) => i.heading == labelFuture), isTrue);
+    }
+  });
+
+  test('dignity, lordship and aspects', () {
+    // Lagna Mesha (0): Kuja rules 1 and 8, Shani rules 10 and 11.
+    final an = ChartAnalysis(_chart(0));
+    expect(an.of(Graha.kuja).lordOf, [1, 8]);
+    expect(an.of(Graha.shani).lordOf, [10, 11]);
+    expect(an.of(Graha.rahu).lordOf, isEmpty);
+    for (final s in an.states.values) {
+      expect(s.aspects, contains((s.bhava + 5) % 12 + 1)); // 7th aspect
+    }
+    // Shani at 6*41 = 246° (Dhanu, Guru's rashi): Guru is neutral to Shani.
+    expect(an.of(Graha.shani).dignity, Dignity.sama);
+    // Ravi at 0° Mesha: uchcha.
+    expect(an.of(Graha.ravi).dignity, Dignity.uchcha);
+  });
+
+  test('future periods lie in the window, link to the area, and are ordered', () {
+    final h = _chart(5, shift: 30);
+    final an = ChartAnalysis(h);
+    final now = DateTime.utc(2026, 12, 4);
+    final until = now.add(const Duration(days: 15 * 366));
+    for (final a in LifeArea.values) {
+      final ps = an.areaPeriods(a, now);
+      expect(ps.length, lessThanOrEqualTo(6));
+      for (var i = 0; i < ps.length; i++) {
+        final p = ps[i];
+        expect(p.antara.end.isAfter(now), isTrue);
+        expect(p.antara.start.isBefore(until), isTrue);
+        expect(p.links, isNotEmpty);
+        if (i > 0) expect(!p.antara.start.isBefore(ps[i - 1].antara.start), isTrue);
       }
     }
   });

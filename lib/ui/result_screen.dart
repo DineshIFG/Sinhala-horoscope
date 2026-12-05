@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../engine/constants.dart';
 import '../engine/dasha.dart';
@@ -8,6 +9,7 @@ import '../palapala/palapala.dart';
 import '../palapala/texts_si.dart';
 import '../ads/ad_service.dart';
 import '../data/profile.dart';
+import '../report/pdf_report.dart';
 import 'chart_painter.dart';
 import 'theme.dart';
 
@@ -28,7 +30,14 @@ class ResultScreen extends StatelessWidget {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: AppBar(title: Text(title), actions: [
+          IconButton(
+            key: const Key('pdf'),
+            tooltip: 'පලාපල PDF',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            onPressed: () => _downloadPdf(context, h),
+          ),
+        ]),
         bottomNavigationBar: const AdBanner(),
         body: NestedScrollView(
           headerSliverBuilder: (context, _) => [
@@ -72,6 +81,30 @@ class ResultScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _downloadPdf(BuildContext context, Horoscope h) async {
+  final messenger = ScaffoldMessenger.of(context);
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const AlertDialog(
+      content: Row(children: [
+        CircularProgressIndicator(),
+        SizedBox(width: 20),
+        Expanded(child: Text('PDF එක හදනවා...')),
+      ]),
+    ),
+  );
+  try {
+    final bytes = await buildPalapalaPdf(h);
+    if (context.mounted) Navigator.of(context).pop();
+    await Printing.sharePdf(bytes: bytes, filename: reportFileName(h));
+  } catch (e, st) {
+    debugPrint('PDF error: $e\n$st');
+    if (context.mounted) Navigator.of(context).pop();
+    messenger.showSnackBar(SnackBar(content: Text('PDF එක හදන්න බැරි වුණා: $e')));
   }
 }
 
@@ -347,30 +380,75 @@ class _DashaTab extends StatelessWidget {
   }
 }
 
-class _PalapalaTab extends StatelessWidget {
+class _PalapalaTab extends StatefulWidget {
   const _PalapalaTab({required this.h});
   final Horoscope h;
 
   @override
-  Widget build(BuildContext context) {
+  State<_PalapalaTab> createState() => _PalapalaTabState();
+}
+
+class _PalapalaTabState extends State<_PalapalaTab> {
+  late final List<PalapalaSection> _sections;
+  PalapalaGroup _group = PalapalaGroup.general;
+
+  @override
+  void initState() {
+    super.initState();
     final now = DateTime.now().toUtc();
     Map<Graha, double>? transits;
     try {
       transits = currentPositions(SwephEphemeris(), now);
     } catch (_) {}
-    final sections = buildPalapala(h, now: now, transits: transits);
+    _sections = buildPalapala(widget.h, now: now, transits: transits);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final shown = _sections.where((s) => s.group == _group).toList();
+    Color toneColor(PalapalaTone t) => switch (t) {
+          PalapalaTone.good => const Color(0xFF2E7D32),
+          PalapalaTone.mixed => const Color(0xFFB7791F),
+          PalapalaTone.hard => scheme.error,
+        };
     return ListView(padding: const EdgeInsets.all(12), children: [
-      Card(
-        color: theme.colorScheme.tertiaryContainer,
-        child: const Padding(padding: EdgeInsets.all(12), child: Text(draftNotice)),
+      SizedBox(
+        height: 42,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (final g in PalapalaGroup.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                key: Key('group-${g.name}'),
+                label: Text(g.si),
+                selected: g == _group,
+                onSelected: (_) => setState(() => _group = g),
+              ),
+            ),
+        ]),
       ),
-      for (final s in sections)
+      const SizedBox(height: 8),
+      if (_group == PalapalaGroup.general)
+        Card(
+          color: scheme.tertiaryContainer,
+          child: const Padding(padding: EdgeInsets.all(12), child: Text(draftNotice)),
+        ),
+      for (final s in shown)
         Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.title, style: theme.textTheme.titleMedium),
+              Row(children: [
+                Expanded(child: Text(s.title, style: theme.textTheme.titleMedium)),
+                if (s.stars != null)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 1; i <= 5; i++)
+                      Icon(i <= s.stars! ? Icons.star_rounded : Icons.star_outline_rounded,
+                          size: 20, color: brandGold),
+                  ]),
+              ]),
               const SizedBox(height: 8),
               if (s.intro != null)
                 Container(
@@ -378,24 +456,28 @@ class _PalapalaTab extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
+                    color: scheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
-                    s.intro!,
-                    style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
-                  ),
+                  child: Text(s.intro!, style: theme.textTheme.bodySmall?.copyWith(height: 1.5)),
                 ),
               for (final p in s.items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: p.tone == null ? null : const EdgeInsets.only(left: 10),
+                  decoration: p.tone == null
+                      ? null
+                      : BoxDecoration(
+                          border: Border(left: BorderSide(color: toneColor(p.tone!), width: 3)),
+                        ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     if (p.heading != null)
                       Text(
                         p.heading!,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.primary,
+                          color: p.tone == null ? scheme.primary : toneColor(p.tone!),
                         ),
                       ),
                     Text(p.text, style: const TextStyle(height: 1.5)),

@@ -127,6 +127,17 @@ const Map<Graha, List<int>> swaRashi = {
   Graha.shani: [9, 10],
 };
 
+/// Natural friendship: 1 friend, 0 neutral, -1 enemy.
+const Map<Graha, Map<Graha, int>> grahaFriendship = {
+  Graha.ravi: {Graha.chandra: 1, Graha.kuja: 1, Graha.guru: 1, Graha.budha: 0, Graha.shukra: -1, Graha.shani: -1},
+  Graha.chandra: {Graha.ravi: 1, Graha.budha: 1, Graha.kuja: 0, Graha.guru: 0, Graha.shukra: 0, Graha.shani: 0},
+  Graha.kuja: {Graha.ravi: 1, Graha.chandra: 1, Graha.guru: 1, Graha.shukra: 0, Graha.shani: 0, Graha.budha: -1},
+  Graha.budha: {Graha.ravi: 1, Graha.shukra: 1, Graha.kuja: 0, Graha.guru: 0, Graha.shani: 0, Graha.chandra: -1},
+  Graha.guru: {Graha.ravi: 1, Graha.chandra: 1, Graha.kuja: 1, Graha.shani: 0, Graha.budha: -1, Graha.shukra: -1},
+  Graha.shukra: {Graha.budha: 1, Graha.shani: 1, Graha.kuja: 0, Graha.guru: 0, Graha.ravi: -1, Graha.chandra: -1},
+  Graha.shani: {Graha.budha: 1, Graha.shukra: 1, Graha.guru: 0, Graha.ravi: -1, Graha.chandra: -1, Graha.kuja: -1},
+};
+
 double norm360(double d) {
   final r = d % 360;
   return r < 0 ? r + 360 : r;

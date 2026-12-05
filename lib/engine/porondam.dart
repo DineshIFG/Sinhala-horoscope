@@ -184,18 +184,7 @@ const List<String> _gothraSi = [
 ];
 int _gothraOf(int nakath) => (nakath <= 20 ? nakath : nakath + 1) % 7;
 
-/// Natural friendship: 1 friend, 0 neutral, -1 enemy.
-const Map<Graha, Map<Graha, int>> _friendship = {
-  Graha.ravi: {Graha.chandra: 1, Graha.kuja: 1, Graha.guru: 1, Graha.budha: 0, Graha.shukra: -1, Graha.shani: -1},
-  Graha.chandra: {Graha.ravi: 1, Graha.budha: 1, Graha.kuja: 0, Graha.guru: 0, Graha.shukra: 0, Graha.shani: 0},
-  Graha.kuja: {Graha.ravi: 1, Graha.chandra: 1, Graha.guru: 1, Graha.shukra: 0, Graha.shani: 0, Graha.budha: -1},
-  Graha.budha: {Graha.ravi: 1, Graha.shukra: 1, Graha.kuja: 0, Graha.guru: 0, Graha.shani: 0, Graha.chandra: -1},
-  Graha.guru: {Graha.ravi: 1, Graha.chandra: 1, Graha.kuja: 1, Graha.shani: 0, Graha.budha: -1, Graha.shukra: -1},
-  Graha.shukra: {Graha.budha: 1, Graha.shani: 1, Graha.kuja: 0, Graha.guru: 0, Graha.ravi: -1, Graha.chandra: -1},
-  Graha.shani: {Graha.budha: 1, Graha.shukra: 1, Graha.guru: 0, Graha.ravi: -1, Graha.chandra: -1, Graha.kuja: -1},
-};
-
-int _rel(Graha a, Graha b) => a == b ? 1 : (_friendship[a]?[b] ?? 0);
+int _rel(Graha a, Graha b) => a == b ? 1 : (grahaFriendship[a]?[b] ?? 0);
 
 /// Weekday lords, index = DateTime.weekday (1 Monday .. 7 Sunday).
 const List<Graha> _dayLord = [
