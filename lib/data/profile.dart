@@ -49,6 +49,7 @@ class Profile {
         placeName: placeName,
         timeZone: timeZone,
         timeKnown: timeKnown,
+        female: gender == Gender.female,
       );
 
   String get dateText =>

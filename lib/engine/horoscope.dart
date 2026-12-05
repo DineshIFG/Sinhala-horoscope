@@ -29,6 +29,7 @@ class BirthInput {
     required this.placeName,
     this.timeZone = 'Asia/Colombo',
     this.timeKnown = true,
+    this.female,
   });
 
   final String name;
@@ -41,6 +42,10 @@ class BirthInput {
 
   /// If false, lagna and bhava are not shown (Chandra kendaraya only).
   final bool timeKnown;
+
+  /// True for a woman, false for a man, null if not given. Used by the
+  /// marriage palapala (spouse wording, 8th house, Guru as pati karaka).
+  final bool? female;
 
   /// Birth moment in UTC using the historical rules of [timeZone].
   DateTime toUtc() {

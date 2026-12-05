@@ -135,5 +135,7 @@ void main() {
     expect(back[1].timeKnown, isFalse);
     expect(back[1].gender, Gender.female);
     expect(back[1].toBirthInput().timeZone, 'Asia/Dubai');
+    expect(back[1].toBirthInput().female, isTrue);
+    expect(back[0].toBirthInput().female, isFalse);
   });
 }
