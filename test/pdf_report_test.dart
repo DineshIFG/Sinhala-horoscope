@@ -27,7 +27,7 @@ Horoscope _chart() {
 
 void main() {
   test('file name is ASCII and has the birth date', () {
-    expect(reportFileName(_chart()), 'hadahana-Nimal-Perera-1990-05-15.pdf');
+    expect(reportFileName(_chart()), 'lagnachat-Nimal-Perera-1990-05-15.pdf');
   });
 
   testWidgets('every report block lays out inside the page width', (tester) async {

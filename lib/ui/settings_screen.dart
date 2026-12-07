@@ -67,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
             leading: const Icon(Icons.info_outline),
             title: const Text('Licences'),
             subtitle: const Text('Swiss Ephemeris © Astrodienst AG (AGPL). ස්ථාන දත්ත: GeoNames (CC BY 4.0).'),
-            onTap: () => showLicensePage(context: context, applicationName: 'හඳහන'),
+            onTap: () => showLicensePage(context: context, applicationName: 'LagnaChat'),
           ),
         ]),
       ),

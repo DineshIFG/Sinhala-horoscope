@@ -147,7 +147,7 @@ class _Hero extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('හඳහන',
+            const Text('LagnaChat',
                 style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(

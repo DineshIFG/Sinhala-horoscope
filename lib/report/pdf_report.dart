@@ -112,7 +112,7 @@ List<Widget> reportBlocks(Horoscope h, List<PalapalaSection> sections, DateTime 
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('හඳහන · පලාපල වාර්තාව',
+        Text('LagnaChat · පලාපල වාර්තාව',
             style: const TextStyle(fontSize: 10, color: brandGold, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
         Text(i.name.isEmpty ? 'හඳහන' : i.name,
@@ -257,14 +257,14 @@ Future<Uint8List> buildPalapalaPdf(Horoscope h, {DateTime? now}) async {
   for (final b in reportBlocks(h, sections, t)) {
     images.add(pw.MemoryImage(await renderWidgetToPng(b)));
   }
-  final doc = pw.Document(title: 'Hadahana - ${h.input.name}', creator: 'Hadahana app');
+  final doc = pw.Document(title: 'LagnaChat - ${h.input.name}', creator: 'LagnaChat app');
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(36),
     footer: (ctx) => pw.Container(
       alignment: pw.Alignment.centerRight,
       margin: const pw.EdgeInsets.only(top: 8),
-      child: pw.Text('Hadahana  ·  ${ctx.pageNumber} / ${ctx.pagesCount}',
+      child: pw.Text('LagnaChat  ·  ${ctx.pageNumber} / ${ctx.pagesCount}',
           style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
     ),
     build: (_) => [for (final img in images) pw.Image(img, width: _contentWidth)],
@@ -272,11 +272,11 @@ Future<Uint8List> buildPalapalaPdf(Horoscope h, {DateTime? now}) async {
   return doc.save();
 }
 
-/// File name like hadahana-Nimal-1990-05-15.pdf (ASCII only).
+/// File name like lagnachat-Nimal-1990-05-15.pdf (ASCII only).
 String reportFileName(Horoscope h) {
   final i = h.input;
   final safe = i.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-  return 'hadahana-${safe.isEmpty ? '' : '$safe-'}${i.year}-${_two(i.month)}-${_two(i.day)}.pdf';
+  return 'lagnachat-${safe.isEmpty ? '' : '$safe-'}${i.year}-${_two(i.month)}-${_two(i.day)}.pdf';
 }
 
 /// Builds the PDF and opens the share / save sheet (download on web).

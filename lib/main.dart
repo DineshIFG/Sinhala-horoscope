@@ -28,7 +28,7 @@ class HadahanaApp extends StatelessWidget {
     return AppScope(
       store: store,
       child: MaterialApp(
-        title: 'Hadahana',
+        title: 'LagnaChat',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
