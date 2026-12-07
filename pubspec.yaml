@@ -67,6 +67,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/places.json
+    - assets/icon/logo_256.png
   fonts:
     - family: NotoSansSinhala
       fonts:

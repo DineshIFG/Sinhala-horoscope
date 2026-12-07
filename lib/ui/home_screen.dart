@@ -157,13 +157,16 @@ class _Hero extends StatelessWidget {
           ]),
         ),
         Container(
-          width: 56,
-          height: 56,
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
+            color: Colors.white,
             shape: BoxShape.circle,
             border: Border.all(color: brandGold, width: 2),
           ),
-          child: const Icon(Icons.wb_sunny_outlined, color: brandGold, size: 30),
+          child: ClipOval(
+            child: Image.asset('assets/icon/logo_256.png', key: const Key('home-logo'), fit: BoxFit.cover),
+          ),
         ),
       ]),
     );
