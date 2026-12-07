@@ -10,6 +10,7 @@
 /// few rules (stree deergha limit, rashi counts, papa weights).
 library;
 
+import 'birth_details.dart';
 import 'constants.dart';
 import 'horoscope.dart';
 
@@ -61,6 +62,9 @@ class PorondamResult {
 
   /// All porondam marked good.
   int get goodCount => items.where((i) => i.status == PorondamStatus.good).length;
+
+  /// Porondam that agree (good or average), out of [items].length (20).
+  int get score => items.where((i) => i.status != PorondamStatus.bad).length;
 
   /// Critical porondam that failed (rajju, vedha, nadi).
   List<PorondamItem> get criticalFails => items
@@ -196,6 +200,32 @@ const List<String> _daySi = [
   '', 'සඳුදා', 'අඟහරුවාදා', 'බදාදා', 'බ්‍රහස්පතින්දා', 'සිකුරාදා', 'සෙනසුරාදා', 'ඉරිදා',
 ];
 
+
+// The tables below for vruksha, pakshi, bhootha, linga and ayush are
+// provisional: they follow commonly published Sri Lankan porondam tables
+// and still need an astrologer's check.
+
+/// Vruksha: nakath whose tree is a kiri gaha (milky tree). Others are
+/// hard trees.
+const Set<int> _kiriVruksha = {7, 8, 9, 10, 11, 17, 18, 20, 21, 24, 26};
+
+/// Pakshi and bhootha go in the same five groups:
+/// Aswida-Muwasirasa, Ada-Puwapal, Uthrapal-Wisa, Anura-Suwana, Denata-Revathi.
+int _group5(int n) => n <= 4 ? 0 : n <= 10 ? 1 : n <= 15 ? 2 : n <= 21 ? 3 : 4;
+const List<String> _pakshiSi = ['ගිජු', 'බකමූණු', 'කපුටු', 'කුකුළු', 'මොණර'];
+const List<String> _bhoothaSi = ['පඨවි', 'ආපෝ', 'තේජෝ', 'වායෝ', 'ආකාශ'];
+
+/// Linga: 0 male, 1 female, 2 napunsaka.
+const List<int> _linga = [
+  0, 0, 1, 0, 2, 0, 0, 0, 1, // Aswida .. Aslisa
+  0, 1, 1, 1, 0, 0, 1, 1, 0, // Ma .. Deta
+  2, 1, 1, 0, 1, 2, 0, 0, 1, // Mula .. Revathi
+];
+const List<String> _lingaSi = ['පුරුෂ', 'ස්ත්‍රී', 'නපුංසක'];
+
+/// Nakath index on the 28-nakath wheel (Abhijith after Uthrasala).
+int _n28(int n) => n <= 20 ? n : n + 1;
+
 // ---------------------------------------------------------------- papa
 
 /// Papa (malefic) points: Kuja, Shani, Ravi, Rahu, Ketu in bhava
@@ -227,12 +257,8 @@ PapaPoints papaPoints(Horoscope h) => PapaPoints(
     );
 
 /// Weekday of birth the Sri Lankan way: the day starts at sunrise, so a
-/// birth before 6:00 counts as the previous day (approximate sunrise).
-int birthWeekday(BirthInput i) {
-  var d = DateTime(i.year, i.month, i.day);
-  if (i.timeKnown && i.hour < 6) d = d.subtract(const Duration(days: 1));
-  return d.weekday;
-}
+/// birth before sunrise counts as the previous day.
+int birthWeekday(BirthInput i) => sinhalaWeekday(i);
 
 // ---------------------------------------------------------------- main
 
@@ -367,6 +393,65 @@ PorondamResult matchPorondam({required Horoscope bride, required Horoscope groom
         : (x > 0 && y > 0 ? PorondamStatus.good : PorondamStatus.average);
     add('dina', 'දින පොරොන්දම', s,
         'මනාලිය ${_daySi[da]}, මනාලයා ${_daySi[db]} උපන්නේ.',
+        major: false);
+  }
+
+  // Vruksha.
+  {
+    final a = _kiriVruksha.contains(bn), b = _kiriVruksha.contains(gn);
+    final s = a ? PorondamStatus.good : (b ? PorondamStatus.average : PorondamStatus.bad);
+    String t(bool k) => k ? 'කිරි ගස්' : 'අරටු ගස්';
+    add('vruksha', 'වෘක්ෂ පොරොන්දම', s, 'මනාලිය ${t(a)}, මනාලයා ${t(b)} නැකතක.',
+        major: false);
+  }
+  // Ayush (28-nakath count).
+  {
+    final d0 = (_n28(bn) - _n28(gn)).abs();
+    final d = (d0 <= 14 ? d0 : 28 - d0) + 1; // 1..15
+    final s = d <= 2 || d >= 11
+        ? PorondamStatus.good
+        : (d >= 6 ? PorondamStatus.average : PorondamStatus.bad);
+    add('ayush', 'ආයුෂ පොරොන්දම', s, 'නැකැත් දෙක අතර දුර (නැකැත් 28 ක්‍රමයට) $d යි.',
+        major: false);
+  }
+  // Pakshi.
+  {
+    final a = _group5(bn), b = _group5(gn);
+    // Owl (1) is the enemy of every other bird; eagle (0) of cock (3) and peacock (4).
+    final enemy = a != b && (a == 1 || b == 1 || (a == 0 && b >= 3) || (b == 0 && a >= 3));
+    final s = a == b
+        ? PorondamStatus.good
+        : enemy
+            ? PorondamStatus.bad
+            : (a == 0 && b == 2 ? PorondamStatus.average : PorondamStatus.good);
+    add('pakshi', 'පක්ෂි පොරොන්දම', s,
+        'මනාලිය ${_pakshiSi[a]}, මනාලයා ${_pakshiSi[b]} පක්ෂියා${enemy ? ' (සතුරු)' : ''}.',
+        major: false);
+  }
+  // Bhootha.
+  {
+    final a = _group5(bn), b = _group5(gn);
+    final opposed = {a, b}.containsAll({1, 2}); // apo (water) and thejo (fire)
+    final s = a == b
+        ? PorondamStatus.good
+        : (opposed ? PorondamStatus.bad : PorondamStatus.average);
+    add('bhootha', 'භූත පොරොන්දම', s,
+        'මනාලිය ${_bhoothaSi[a]}, මනාලයා ${_bhoothaSi[b]} භූතය.',
+        major: false);
+  }
+  // Linga.
+  {
+    final a = _linga[bn], b = _linga[gn];
+    final PorondamStatus s;
+    if ((a == 1 && b == 0) || (a == 1 && b == 1) || (a == 2 && b == 1)) {
+      s = PorondamStatus.good;
+    } else if (a == 1 && b == 2) {
+      s = PorondamStatus.average;
+    } else {
+      s = PorondamStatus.bad;
+    }
+    add('linga', 'ලිංග පොරොන්දම', s,
+        'මනාලිය ${_lingaSi[a]}, මනාලයා ${_lingaSi[b]} නැකතක.',
         major: false);
   }
 

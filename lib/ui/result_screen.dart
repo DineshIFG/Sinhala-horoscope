@@ -1,19 +1,29 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
 
+import '../engine/birth_details.dart';
 import '../engine/constants.dart';
 import '../engine/dasha.dart';
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
+import '../engine/navamsha.dart';
 import '../palapala/palapala.dart';
 import '../palapala/texts_si.dart';
 import '../ads/ad_service.dart';
+import '../coins/coin_sheet.dart';
+import '../coins/coin_wallet.dart';
 import '../data/profile.dart';
 import '../report/pdf_report.dart';
 import '../chat/answers_si.dart';
 import 'ask_tab.dart';
 import 'chart_painter.dart';
+import 'extras_widgets.dart';
 import 'theme.dart';
+import '../i18n/lang.dart';
 
 String _date(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -52,15 +62,16 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final h = widget.horoscope;
-    final title = h.input.name.isEmpty ? 'හඳහන' : h.input.name;
+    final title = h.input.name.isEmpty ? tr('හඳහන', 'Chart', 'ஜாதகம்') : h.input.name;
     final scheme = Theme.of(context).colorScheme;
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(title: Text(title), actions: [
+          const CoinChip(),
           IconButton(
             key: const Key('pdf'),
-            tooltip: 'පලාපල PDF',
+            tooltip: tr('පලාපල PDF', 'Forecast PDF', 'பலன் PDF'),
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: () => _downloadPdf(context, h),
           ),
@@ -87,12 +98,13 @@ class _ResultScreenState extends State<ResultScreen> {
                   labelStyle: const TextStyle(fontFamily: 'NotoSansSinhala', fontWeight: FontWeight.w700),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   labelPadding: const EdgeInsets.symmetric(horizontal: 18),
-                  tabs: const [
-                    Tab(text: 'කේන්දරය', height: 38),
-                    Tab(text: 'ග්‍රහයන්', height: 38),
-                    Tab(text: 'දශා', height: 38),
-                    Tab(text: 'පලාපල', height: 38),
-                    Tab(text: chatTabLabel, height: 38),
+                  tabs: [
+                    Tab(text: tr('කේන්දරය', 'Chart', 'ஜாதகக் கட்டம்'), height: 38),
+                    Tab(text: tr('ග්‍රහයන්', 'Planets', 'கிரகங்கள்'), height: 38),
+                    Tab(text: tr('දශා', 'Dasha', 'தசை'), height: 38),
+                    Tab(text: tr('පලාපල', 'Forecast', 'பலன்கள்'), height: 38),
+                    Tab(text: tr('ලබන වසර', 'Next year', 'அடுத்த ஆண்டு'), height: 38),
+                    const Tab(text: chatTabLabel, height: 38),
                   ],
                 ),
               ),
@@ -104,6 +116,7 @@ class _ResultScreenState extends State<ResultScreen> {
               _GrahaTab(h: h),
               _DashaTab(h: h),
               _PalapalaTab(sections: _sections, group: _group),
+              YearAheadTab(h: h),
               Builder(
                 builder: (context) => AskTab(
                   sections: _sections,
@@ -122,16 +135,22 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 }
 
+/// Unlock key for the PDF of one horoscope.
+String pdfUnlockKey(Horoscope h) => 'pdf:${horoscopeKey(h)}';
+
 Future<void> _downloadPdf(BuildContext context, Horoscope h) async {
   final messenger = ScaffoldMessenger.of(context);
+  final unlocked = await ensureUnlocked(context,
+      key: pdfUnlockKey(h), cost: CoinRules.pdfCost, what: tr('සම්පූර්ණ පලාපල PDF', 'Full forecast PDF', 'முழு பலன் PDF'));
+  if (!unlocked || !context.mounted) return;
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const AlertDialog(
+    builder: (_) => AlertDialog(
       content: Row(children: [
-        CircularProgressIndicator(),
-        SizedBox(width: 20),
-        Expanded(child: Text('PDF එක හදනවා...')),
+        const CircularProgressIndicator(),
+        const SizedBox(width: 20),
+        Expanded(child: Text(tr('PDF එක හදනවා...', 'Making the PDF...', 'PDF உருவாக்கப்படுகிறது...'))),
       ]),
     ),
   );
@@ -142,7 +161,7 @@ Future<void> _downloadPdf(BuildContext context, Horoscope h) async {
   } catch (e, st) {
     debugPrint('PDF error: $e\n$st');
     if (context.mounted) Navigator.of(context).pop();
-    messenger.showSnackBar(SnackBar(content: Text('PDF එක හදන්න බැරි වුණා: $e')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('PDF එක හදන්න බැරි වුණා: $e', 'Could not make the PDF: $e', 'PDF உருவாக்க முடியவில்லை: $e'))));
   }
 }
 
@@ -197,15 +216,14 @@ class _Header extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          '${i.year}-${two(i.month)}-${two(i.day)}'
-          '${i.timeKnown ? '  ·  ${two(i.hour)}:${two(i.minute)}' : '  ·  වේලාව නොදනී'}  ·  ${i.placeName}',
+          '${i.year}-${two(i.month)}-${two(i.day)}${i.timeKnown ? '  ·  ${two(i.hour)}:${two(i.minute)}' : tr('  ·  වේලාව නොදනී', '  ·  time unknown', '  ·  நேரம் தெரியாது')}  ·  ${i.placeName}',
           style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13),
         ),
         const SizedBox(height: 14),
         Row(children: [
-          stat('ලග්නය', h.lagnaRashi == null ? '—' : rashiSi[h.lagnaRashi!]),
-          stat('චන්ද්‍ර රාශිය', rashiSi[moon.rashi]),
-          stat('නැකත', '${nakathSi[h.janmaNakath]} ${h.janmaPada}'),
+          stat(tr('ලග්නය', 'Lagna', 'லக்னம்'), h.lagnaRashi == null ? '—' : rashiL[h.lagnaRashi!]),
+          stat(tr('චන්ද්‍ර රාශිය', 'Moon sign', 'சந்திர ராசி'), rashiL[moon.rashi]),
+          stat(tr('නැකත', 'Nakshatra', 'நட்சத்திரம்'), '${nakathL[h.janmaNakath]} ${h.janmaPada}'),
         ]),
         if (maha != null) ...[
           const SizedBox(height: 14),
@@ -220,7 +238,7 @@ class _Header extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'දැන්: ${maha.graha.si} මහ දශාව${antara != null ? ' / ${antara.graha.si} අන්තර්' : ''}',
+                  tr('දැන්: ${maha.graha.loc} මහ දශාව${antara != null ? ' / ${antara.graha.loc} අන්තර්' : ''}', 'Now: ${maha.graha.loc} maha dasha${antara != null ? ' / ${antara.graha.loc} antara' : ''}', 'இப்போது: ${maha.graha.loc} மகா தசை${antara != null ? ' / ${antara.graha.loc} புக்தி' : ''}'),
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -245,57 +263,173 @@ class _Row extends StatelessWidget {
       );
 }
 
-class _ChartTab extends StatelessWidget {
+class _ChartTab extends StatefulWidget {
   const _ChartTab({required this.h});
   final Horoscope h;
 
   @override
+  State<_ChartTab> createState() => _ChartTabState();
+}
+
+class _ChartTabState extends State<_ChartTab> {
+  final _shareKey = GlobalKey();
+  bool _sharing = false;
+
+  /// Show the navamsha (D9) instead of the rashi chart.
+  bool _d9 = false;
+
+  Future<void> _share() async {
+    final h = widget.h;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sharing = true);
+    try {
+      final boundary = _shareKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      final name = h.input.name.isEmpty ? 'hadahana' : h.input.name;
+      await SharePlus.instance.share(ShareParams(
+        files: [
+          XFile.fromData(data!.buffer.asUint8List(), mimeType: 'image/png', name: '$name-kendaraya.png'),
+        ],
+        fileNameOverrides: ['$name-kendaraya.png'],
+        text: tr('$name ගේ කේන්දරය · LagnaChat app', 'Chart of $name · LagnaChat app', '$name ஜாதகம் · LagnaChat app'),
+      ));
+    } catch (e, st) {
+      debugPrint('share error: $e\n$st');
+      messenger.showSnackBar(SnackBar(content: Text(tr('Share කරන්න බැරි වුණා: $e', 'Could not share: $e', 'பகிர முடியவில்லை: $e'))));
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final h = widget.h;
     final i = h.input;
     final moon = h.of(Graha.chandra);
+    final scheme = Theme.of(context).colorScheme;
+    final small = Theme.of(context).textTheme.bodySmall;
     String two(int v) => v.toString().padLeft(2, '0');
+    final ishta = ishtaKalaya(i);
+    final sandhi = lagnaSandhi(h);
+    final shesha = dashaShesha(h);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
       if (!i.timeKnown)
-        const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Text('වේලාව නොදන්නා නිසා මෙය චන්ද්‍ර කේන්දරයයි (චන්ද්‍රයා ඉන්න රාශිය 1 වන කොටුව).'),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(tr('වේලාව නොදන්නා නිසා මෙය චන්ද්‍ර කේන්දරයයි (චන්ද්‍රයා ඉන්න රාශිය 1 වන කොටුව).', 'Birth time is not known, so this is the Moon chart (the Moon\'s sign is house 1).', 'பிறந்த நேரம் தெரியாததால் இது சந்திர ஜாதகம் (சந்திரன் உள்ள ராசி 1-ஆம் வீடு).')),
         ),
+      if (sandhi != null)
+        Card(
+          key: const Key('lagna_sandhi'),
+          color: scheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.warning_amber, color: scheme.onErrorContainer),
+              const SizedBox(width: 10),
+              Expanded(child: Text(sandhi.si, style: TextStyle(color: scheme.onErrorContainer, height: 1.5))),
+            ]),
+          ),
+        ),
+      Center(
+        child: SegmentedButton<bool>(
+          key: const Key('chart_kind'),
+          segments: [
+            ButtonSegment(value: false, label: Text(tr('රාශි චක්‍රය', 'Rashi chart', 'ராசி கட்டம்'))),
+            ButtonSegment(value: true, label: Text(tr('නවාංශකය', 'Navamsha', 'நவாம்சம்'))),
+          ],
+          selected: {_d9},
+          onSelectionChanged: (s) => setState(() => _d9 = s.first),
+        ),
+      ),
+      const SizedBox(height: 8),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: KendarayaChart(horoscope: h),
+              // Everything inside this boundary goes into the shared image.
+              child: RepaintBoundary(
+                key: _shareKey,
+                child: Container(
+                  color: Theme.of(context).cardColor,
+                  padding: const EdgeInsets.all(4),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    if (i.name.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text('${i.name}${_d9 ? tr('  (නවාංශකය)', '  (Navamsha)', '  (நவாம்சம்)') : ''}',
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      ),
+                    Text(
+                      '${i.year}-${two(i.month)}-${two(i.day)}'
+                      '${i.timeKnown ? '  ${two(i.hour)}:${two(i.minute)}' : ''}  ·  ${i.placeName}',
+                      style: small,
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: KendarayaChart(horoscope: _d9 ? navamshaOf(h) : h),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${h.lagnaRashi == null ? '' : '${tr('ලග්නය', 'Lagna', 'லக்னம்')} ${rashiL[h.lagnaRashi!]}  ·  '}${tr('නැකත', 'Nakshatra', 'நட்சத்திரம்')} ${nakathL[h.janmaNakath]} ${h.janmaPada}  ·  ${tr('(ව) = වක්‍ර', '(R) = retrograde', '(வ) = வக்ரம்')}',
+                      textAlign: TextAlign.center,
+                      style: small,
+                    ),
+                    Text('LagnaChat', style: small?.copyWith(color: scheme.outline, fontSize: 10)),
+                  ]),
+                ),
               ),
             ),
           ),
         ),
       ),
       const SizedBox(height: 8),
-      Text(rashiLegend(), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
-      const SizedBox(height: 4),
-      Text('(ව) = වක්‍ර', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+      Text(rashiLegend(), textAlign: TextAlign.center, style: small),
+      const SizedBox(height: 8),
+      Center(
+        child: FilledButton.tonalIcon(
+          key: const Key('share_chart'),
+          onPressed: _sharing ? null : _share,
+          icon: const Icon(Icons.share),
+          label: Text(tr('කේන්දරය share කරන්න', 'Share the chart', 'ஜாதகத்தைப் பகிர்')),
+        ),
+      ),
       const SizedBox(height: 12),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(children: [
-            _Row('උපන් දිනය', '${i.year}-${two(i.month)}-${two(i.day)}'
-                '${i.timeKnown ? '  ${two(i.hour)}:${two(i.minute)}' : '  (වේලාව නොදනී)'}'),
-            _Row('ස්ථානය', i.placeName),
+            _Row(tr('උපන් දිනය', 'Birth date', 'பிறந்த தேதி'), '${i.year}-${two(i.month)}-${two(i.day)}${i.timeKnown ? '  ${two(i.hour)}:${two(i.minute)}' : tr('  (වේලාව නොදනී)', '  (time unknown)', '  (நேரம் தெரியாது)')}'),
+            _Row(tr('උපන් දවස', 'Day of birth', 'பிறந்த கிழமை'), weekdayL[sinhalaWeekday(i)]),
+            _Row(tr('ස්ථානය', 'Place', 'இடம்'), i.placeName),
+            if (ishta != null) ...[
+              _Row(tr('සූර්යෝදය', 'Sunrise', 'சூரிய உதயம்'), localHm(i, ishta.sunriseUtc)),
+              _Row(tr('ඉෂ්ට කාලය', 'Ishta kala', 'இஷ்ட காலம்'), ishtaKalayaSi(ishta)),
+            ],
+            _Row(tr('ශක වර්ෂ', 'Shaka year', 'சக ஆண்டு'), tr('${shakaWarsha(h)}  ·  ${raviMasaya(h)} රවි මාසය', '${shakaWarsha(h)}  ·  Sun in ${rashiL[h.of(Graha.ravi).rashi]}', '${shakaWarsha(h)}  ·  சூரியன் ${rashiL[h.of(Graha.ravi).rashi]}')),
             if (h.lagnaLongitude != null)
-              _Row('ලග්නය',
-                  '${rashiSi[h.lagnaRashi!]}  ${degInRashi(h.lagnaLongitude!)}'),
-            _Row('චන්ද්‍ර රාශිය', rashiSi[moon.rashi]),
-            _Row('නැකත', '${nakathSi[h.janmaNakath]}  (${h.janmaPada} පාදය)'),
-            _Row('අයනාංශය', 'ලාහිරි ${h.ayanamsa.toStringAsFixed(4)}°'),
+              _Row(tr('ලග්නය', 'Lagna', 'லக்னம்'),
+                  '${rashiL[h.lagnaRashi!]}  ${degInRashi(h.lagnaLongitude!)}'),
+            _Row(tr('චන්ද්‍ර රාශිය', 'Moon sign', 'சந்திர ராசி'), rashiL[moon.rashi]),
+            _Row(tr('නැකත', 'Nakshatra', 'நட்சத்திரம்'), tr('${nakathL[h.janmaNakath]}  (${h.janmaPada} පාදය)', '${nakathL[h.janmaNakath]}  (pada ${h.janmaPada})', '${nakathL[h.janmaNakath]}  (${h.janmaPada} ஆம் பாதம்)')),
+            _Row(tr('ශේෂ දශාව', 'Dasha balance', 'தசா இருப்பு'), tr('${shesha.graha.loc}  අවු. ${shesha.years} මා. ${shesha.months} දි. ${shesha.days}', '${shesha.graha.loc}  ${shesha.years} y ${shesha.months} m ${shesha.days} d', '${shesha.graha.loc}  ${shesha.years} ஆ ${shesha.months} மா ${shesha.days} நா')),
+            _Row(tr('අයනාංශය', 'Ayanamsha', 'அயனாம்சம்'), tr('ලාහිරි ${h.ayanamsa.toStringAsFixed(4)}°', 'Lahiri ${h.ayanamsa.toStringAsFixed(4)}°', 'லாஹிரி ${h.ayanamsa.toStringAsFixed(4)}°')),
             _Row('UTC', '${_date(h.birthUtc)} ${two(h.birthUtc.hour)}:${two(h.birthUtc.minute)}'),
           ]),
         ),
       ),
+      if (ishta != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(tr('ඉෂ්ට කාලය සාම්ප්‍රදායික පැය (ඝටි, විනාඩි 24) සහ විනාඩි (තත්පර 24) වලින්.', 'Ishta kala is in traditional ghati (24 minutes) and vinadi (24 seconds).', 'இஷ்ட காலம் பாரம்பரிய நாழிகை (24 நிமிடம்) மற்றும் விநாழிகை (24 விநாடி) அளவில்.'),
+              style: small),
+        ),
+      const SizedBox(height: 12),
+      NameLettersCard(h: h),
     ]);
   }
 }
@@ -309,10 +443,10 @@ class _GrahaTab extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     List<String> notes(GrahaPosition p) => [
-          if (p.uchcha) 'උච්ච',
-          if (p.swakshethra) 'ස්වක්ෂේත්‍ර',
-          if (p.neecha) 'නීච',
-          if (p.vakri) 'වක්‍ර',
+          if (p.uchcha) tr('උච්ච', 'Exalted', 'உச்சம்'),
+          if (p.swakshethra) tr('ස්වක්ෂේත්‍ර', 'Own sign', 'ஆட்சி'),
+          if (p.neecha) tr('නීච', 'Debilitated', 'நீசம்'),
+          if (p.vakri) tr('වක්‍ර', 'Retrograde', 'வக்ரம்'),
         ];
     Widget row({required String short, required String name, required String rashi,
         required String deg, required String nak, required String bhava, List<String> tags = const []}) {
@@ -336,7 +470,7 @@ class _GrahaTab extends StatelessWidget {
                       margin: const EdgeInsets.only(right: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                       decoration: BoxDecoration(
-                        color: (t == 'නීච' ? scheme.errorContainer : brandGold.withValues(alpha: 0.2)),
+                        color: (t == tr('නීච', 'Debilitated', 'நீசம்') ? scheme.errorContainer : brandGold.withValues(alpha: 0.2)),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(t, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
@@ -349,7 +483,7 @@ class _GrahaTab extends StatelessWidget {
             ),
             Column(children: [
               Text(bhava, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: scheme.primary)),
-              Text('භාවය', style: theme.textTheme.labelSmall),
+              Text(tr('භාවය', 'House', 'பாவம்'), style: theme.textTheme.labelSmall),
             ]),
           ]),
         ),
@@ -359,20 +493,20 @@ class _GrahaTab extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
       if (h.lagnaLongitude != null)
         row(
-          short: 'ල',
-          name: 'ලග්නය',
-          rashi: rashiSi[h.lagnaRashi!],
+          short: tr('ල', 'La', 'ல'),
+          name: tr('ලග්නය', 'Lagna', 'லக்னம்'),
+          rashi: rashiL[h.lagnaRashi!],
           deg: degInRashi(h.lagnaLongitude!),
-          nak: '${nakathSi[nakathOf(h.lagnaLongitude!)]} ${padaOf(h.lagnaLongitude!)}',
+          nak: '${nakathL[nakathOf(h.lagnaLongitude!)]} ${padaOf(h.lagnaLongitude!)}',
           bhava: '1',
         ),
       for (final p in h.grahas)
         row(
-          short: p.graha.short,
-          name: p.graha.si,
-          rashi: rashiSi[p.rashi],
+          short: p.graha.shortLoc,
+          name: p.graha.loc,
+          rashi: rashiL[p.rashi],
           deg: degInRashi(p.longitude),
-          nak: '${nakathSi[p.nakath]} ${p.pada}',
+          nak: '${nakathL[p.nakath]} ${p.pada}',
           bhava: '${p.bhava}',
           tags: notes(p),
         ),
@@ -392,8 +526,7 @@ class _DashaTab extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.all(8),
         child: Text(
-          'විංශෝත්තරී දශා (අවුරුදු 120). උපන් විට ${h.dasha.first.graha.si} දශාවේ '
-          'ඉතිරිය: අවුරුදු ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)}.',
+          tr('විංශෝත්තරී දශා (අවුරුදු 120). උපන් විට ${h.dasha.first.graha.loc} දශාවේ ඉතිරිය: අවුරුදු ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)}.', 'Vimshottari dasha (120 years). Balance of ${h.dasha.first.graha.loc} dasha at birth: ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)} years.', 'விம்சோத்தரி தசை (120 ஆண்டுகள்). பிறப்பில் ${h.dasha.first.graha.loc} தசா இருப்பு: ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)} ஆண்டுகள்.'),
         ),
       ),
       for (final m in h.dasha)
@@ -401,14 +534,14 @@ class _DashaTab extends StatelessWidget {
           color: m.contains(now) ? scheme.primaryContainer : null,
           child: ExpansionTile(
             initiallyExpanded: m.contains(now),
-            title: Text('${m.graha.si} මහ දශාව${m.contains(now) ? '  (දැන්)' : ''}'),
+            title: Text(tr('${m.graha.loc} මහ දශාව${m.contains(now) ? '  (දැන්)' : ''}', '${m.graha.loc} maha dasha${m.contains(now) ? '  (now)' : ''}', '${m.graha.loc} மகா தசை${m.contains(now) ? '  (இப்போது)' : ''}')),
             subtitle: Text('${_date(m.start)}  →  ${_date(m.end)}'),
             children: [
               for (final a in m.antara)
                 ListTile(
                   dense: true,
                   selected: a.contains(now),
-                  title: Text('${m.graha.si} / ${a.graha.si}'),
+                  title: Text('${m.graha.loc} / ${a.graha.loc}'),
                   trailing: Text('${_date(a.start)} → ${_date(a.end)}'),
                 ),
             ],

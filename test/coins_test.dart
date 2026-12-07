@@ -1,0 +1,160 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hadahana/coins/coin_sheet.dart';
+import 'package:hadahana/coins/coin_wallet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeAds extends RewardSource {
+  _FakeAds({this.adReady = true, this.watch = true});
+  bool adReady;
+  bool watch;
+  int shown = 0;
+  @override
+  bool get supported => true;
+  @override
+  bool get ready => adReady;
+  @override
+  void load() {}
+  @override
+  Future<bool> show() async {
+    shown++;
+    return watch;
+  }
+}
+
+Future<void> _fresh([Map<String, Object> values = const {}]) async {
+  SharedPreferences.setMockInitialValues(values);
+  CoinWallet.instance.resetForTest();
+}
+
+void main() {
+  final day1 = DateTime(2026, 12, 7, 9);
+  final day2 = DateTime(2026, 12, 8, 9);
+
+  test('first open: welcome + daily bonus; same day again: nothing more', () async {
+    await _fresh();
+    final w = CoinWallet.instance;
+    await w.load(now: day1);
+    expect(w.balance, CoinRules.welcomeBonus + CoinRules.dailyBonus);
+    w.resetForTest();
+    await w.load(now: day1);
+    expect(w.balance, CoinRules.welcomeBonus + CoinRules.dailyBonus);
+    expect(w.lastDailyBonus, 0);
+    w.resetForTest();
+    await w.load(now: day2);
+    expect(w.balance, CoinRules.welcomeBonus + 2 * CoinRules.dailyBonus);
+  });
+
+  test('rewarded ads pay up to the daily cap', () async {
+    await _fresh();
+    final w = CoinWallet.instance;
+    await w.load(now: day1);
+    final start = w.balance;
+    for (var i = 0; i < CoinRules.adsPerDay; i++) {
+      expect(await w.rewardAd(now: day1), CoinRules.perAd);
+    }
+    expect(await w.rewardAd(now: day1), 0);
+    expect(w.balance, start + CoinRules.adsPerDay * CoinRules.perAd);
+    expect(await w.adsLeftToday(now: day2), CoinRules.adsPerDay);
+  });
+
+  test('unlock spends coins once and survives a restart', () async {
+    await _fresh();
+    final w = CoinWallet.instance;
+    await w.load(now: day1); // 25 coins
+    expect(await w.unlock('pdf:a', 20), isTrue);
+    expect(w.balance, 5);
+    expect(await w.unlock('pdf:a', 20), isTrue); // free the second time
+    expect(w.balance, 5);
+    expect(await w.unlock('pdf:b', 20), isFalse);
+    w.resetForTest();
+    await w.load(now: day1);
+    expect(w.isUnlocked('pdf:a'), isTrue);
+    expect(w.isUnlocked('pdf:b'), isFalse);
+    expect(w.balance, 5);
+  });
+
+  Future<bool?> openUnlock(WidgetTester tester) async {
+    bool? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await ensureUnlocked(context, key: 'pdf:x', cost: 20, what: 'PDF'),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    return result;
+  }
+
+  testWidgets('short of coins: watch an ad, then unlock', (tester) async {
+    await _fresh({'coins_started': true, 'coins_bonus_day': '2026-12-07', 'coins_balance': 12});
+    await CoinWallet.instance.load(now: day1);
+    final ads = rewardSource = _FakeAds();
+    bool? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await ensureUnlocked(context, key: 'pdf:x', cost: 20, what: 'PDF'),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final unlockBtn = find.byKey(const Key('unlock_coins'));
+    expect(tester.widget<FilledButton>(unlockBtn).onPressed, isNull); // 12 < 20
+    await tester.tap(find.byKey(const Key('watch_ad')));
+    await tester.pumpAndSettle();
+    expect(ads.shown, 1);
+    expect(CoinWallet.instance.balance, 22);
+    expect(tester.widget<FilledButton>(unlockBtn).onPressed, isNotNull);
+    await tester.tap(unlockBtn);
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+    expect(CoinWallet.instance.balance, 2);
+    expect(CoinWallet.instance.isUnlocked('pdf:x'), isTrue);
+  });
+
+  testWidgets('ad closed early gives no coins', (tester) async {
+    await _fresh({'coins_started': true, 'coins_bonus_day': '2026-12-07', 'coins_balance': 0});
+    await CoinWallet.instance.load(now: day1);
+    rewardSource = _FakeAds(watch: false);
+    await openUnlock(tester);
+    await tester.tap(find.byKey(const Key('watch_ad')));
+    await tester.pumpAndSettle();
+    expect(CoinWallet.instance.balance, 0);
+  });
+
+  testWidgets('no ad available and not enough coins: free this time', (tester) async {
+    await _fresh({'coins_started': true, 'coins_bonus_day': '2026-12-07', 'coins_balance': 0});
+    await CoinWallet.instance.load(now: day1);
+    rewardSource = _FakeAds(adReady: false);
+    bool? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await ensureUnlocked(context, key: 'pdf:y', cost: 20, what: 'PDF'),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('unlock_free')));
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+    expect(CoinWallet.instance.isUnlocked('pdf:y'), isTrue);
+  });
+}

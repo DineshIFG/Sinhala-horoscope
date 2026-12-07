@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AdIds {
   static const banner = 'ca-app-pub-3940256099942544/6300978111'; // TEST
   static const interstitial = 'ca-app-pub-3940256099942544/1033173712'; // TEST
+  static const rewarded = 'ca-app-pub-3940256099942544/5224354917'; // TEST
 }
 
 /// Max full-screen ads per day.
@@ -26,6 +27,8 @@ class AdService {
 
   bool _ready = false;
   InterstitialAd? _interstitial;
+  RewardedAd? _rewarded;
+  bool _rewardedLoading = false;
 
   /// Ads only on Android / iOS (not web, not desktop, not tests).
   bool get supported =>
@@ -52,6 +55,58 @@ class AdService {
     await MobileAds.instance.initialize();
     _ready = true;
     _loadInterstitial();
+    loadRewarded();
+  }
+
+  /// A rewarded ad is loaded and can be shown now.
+  bool get rewardedReady => _rewarded != null;
+
+  /// Starts loading a rewarded ad (no-op if one is loaded or loading).
+  void loadRewarded() {
+    if (!_ready || _rewarded != null || _rewardedLoading) return;
+    _rewardedLoading = true;
+    RewardedAd.load(
+      adUnitId: AdIds.rewarded,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          _rewarded = ad;
+          _rewardedLoading = false;
+        },
+        onAdFailedToLoad: (_) {
+          _rewarded = null;
+          _rewardedLoading = false;
+        },
+      ),
+    );
+  }
+
+  /// Shows the rewarded ad. Completes with true only if the user watched
+  /// it to the end (AdMob's onUserEarnedReward), false otherwise.
+  Future<bool> showRewarded() async {
+    final ad = _rewarded;
+    if (!_ready || ad == null) {
+      loadRewarded();
+      return false;
+    }
+    _rewarded = null;
+    var earned = false;
+    final closed = Completer<void>();
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (a) {
+        a.dispose();
+        if (!closed.isCompleted) closed.complete();
+        loadRewarded();
+      },
+      onAdFailedToShowFullScreenContent: (a, _) {
+        a.dispose();
+        if (!closed.isCompleted) closed.complete();
+        loadRewarded();
+      },
+    );
+    await ad.show(onUserEarnedReward: (_, _) => earned = true);
+    await closed.future.timeout(const Duration(minutes: 3), onTimeout: () {});
+    return earned;
   }
 
   void _loadInterstitial() {

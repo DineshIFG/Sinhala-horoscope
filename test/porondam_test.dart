@@ -37,11 +37,12 @@ Horoscope chart(int nakath,
 PorondamItem item(PorondamResult r, String key) => r.items.firstWhere((i) => i.key == key);
 
 void main() {
-  test('every pair of nakath gives 15 results without error', () {
+  test('every pair of nakath gives 20 results without error', () {
     for (var b = 0; b < 27; b++) {
       for (var g = 0; g < 27; g++) {
         final r = matchPorondam(bride: chart(b), groom: chart(g));
-        expect(r.items.length, 15);
+        expect(r.items.length, 20);
+        expect(r.score, inInclusiveRange(0, 20));
         expect(r.major.length, 10);
         expect(r.majorOk, inInclusiveRange(0, 10));
       }
@@ -137,5 +138,47 @@ void main() {
     expect(back[1].toBirthInput().timeZone, 'Asia/Dubai');
     expect(back[1].toBirthInput().female, isTrue);
     expect(back[0].toBirthInput().female, isFalse);
+  });
+
+  test('vruksha: kiri gaha bride agrees, two hard trees do not', () {
+    // Pusha (7) kiri, Aswida (0) and Berana (1) hard.
+    expect(item(matchPorondam(bride: chart(7), groom: chart(0)), 'vruksha').status,
+        PorondamStatus.good);
+    expect(item(matchPorondam(bride: chart(0), groom: chart(7)), 'vruksha').status,
+        PorondamStatus.average);
+    expect(item(matchPorondam(bride: chart(0), groom: chart(1)), 'vruksha').status,
+        PorondamStatus.bad);
+  });
+
+  test('pakshi: owl is the enemy of other birds, same bird is good', () {
+    // Ada (5) owl, Aswida (0) eagle, Berana (1) eagle.
+    expect(item(matchPorondam(bride: chart(5), groom: chart(0)), 'pakshi').status,
+        PorondamStatus.bad);
+    expect(item(matchPorondam(bride: chart(0), groom: chart(1)), 'pakshi').status,
+        PorondamStatus.good);
+  });
+
+  test('bhootha: apo and thejo are opposed', () {
+    // Ada (5) apo, Hatha (12) thejo.
+    expect(item(matchPorondam(bride: chart(5), groom: chart(12)), 'bhootha').status,
+        PorondamStatus.bad);
+  });
+
+  test('linga: female bride and male groom agree, two male do not', () {
+    // Kethi (2) female, Aswida (0) male.
+    expect(item(matchPorondam(bride: chart(2), groom: chart(0)), 'linga').status,
+        PorondamStatus.good);
+    expect(item(matchPorondam(bride: chart(0), groom: chart(1)), 'linga').status,
+        PorondamStatus.bad);
+  });
+
+  test('ayush: distance 3 to 5 does not agree, 1 to 2 does', () {
+    expect(item(matchPorondam(bride: chart(0), groom: chart(3)), 'ayush').status,
+        PorondamStatus.bad);
+    expect(item(matchPorondam(bride: chart(0), groom: chart(1)), 'ayush').status,
+        PorondamStatus.good);
+    // Across Abhijith: Uthrasala (20) to Suwana (21) is 3 on the 28 wheel.
+    expect(item(matchPorondam(bride: chart(20), groom: chart(21)), 'ayush').status,
+        PorondamStatus.bad);
   });
 }

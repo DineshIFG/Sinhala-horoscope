@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/places.dart';
 import '../data/profile.dart';
 import '../data/profile_store.dart';
+import '../i18n/lang.dart';
 
 /// Add or edit a person's birth details.
 class ProfileFormScreen extends StatefulWidget {
@@ -56,7 +57,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
       initialDate: _date ?? DateTime(1995, 1, 1),
       firstDate: DateTime(1900),
       lastDate: DateTime(2100),
-      helpText: 'උපන් දිනය',
+      helpText: tr('උපන් දිනය', 'Birth date', 'பிறந்த தேதி'),
       initialEntryMode: DatePickerEntryMode.calendarOnly,
     );
     if (d != null) setState(() => _date = d);
@@ -66,17 +67,17 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     final t = await showTimePicker(
       context: context,
       initialTime: _time ?? const TimeOfDay(hour: 6, minute: 0),
-      helpText: 'උපන් වේලාව',
+      helpText: tr('උපන් වේලාව', 'Birth time', 'பிறந்த நேரம்'),
     );
     if (t != null) setState(() => _time = t);
   }
 
   void _save() {
     setState(() => _error = null);
-    if (_name.text.trim().isEmpty) return setState(() => _error = 'නම දමන්න.');
-    if (_date == null) return setState(() => _error = 'උපන් දිනය තෝරන්න.');
+    if (_name.text.trim().isEmpty) return setState(() => _error = tr('නම දමන්න.', 'Enter a name.', 'பெயரை உள்ளிடவும்.'));
+    if (_date == null) return setState(() => _error = tr('උපන් දිනය තෝරන්න.', 'Pick the birth date.', 'பிறந்த தேதியைத் தேர்ந்தெடுக்கவும்.'));
     if (!_timeUnknown && _time == null) {
-      return setState(() => _error = 'උපන් වේලාව තෝරන්න, නැත්නම් "වේලාව දන්නේ නැත" තෝරන්න.');
+      return setState(() => _error = tr('උපන් වේලාව තෝරන්න, නැත්නම් "වේලාව දන්නේ නැත" තෝරන්න.', 'Pick the birth time, or choose "Birth time not known".', 'பிறந்த நேரத்தைத் தேர்ந்தெடுக்கவும், அல்லது "பிறந்த நேரம் தெரியாது" என்பதைத் தேர்ந்தெடுக்கவும்.'));
     }
     double lat, lon;
     String placeName, tzName;
@@ -84,14 +85,14 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
       final la = double.tryParse(_lat.text.trim());
       final lo = double.tryParse(_lon.text.trim());
       if (la == null || lo == null || la.abs() > 90 || lo.abs() > 180) {
-        return setState(() => _error = 'Latitude / longitude නිවැරදිව දමන්න (උදා: 6.93, 79.85).');
+        return setState(() => _error = tr('Latitude / longitude නිවැරදිව දමන්න (උදා: 6.93, 79.85).', 'Enter a valid latitude / longitude (e.g. 6.93, 79.85).', 'சரியான அட்சரேகை / தீர்க்கரேகை உள்ளிடவும் (எ.கா: 6.93, 79.85).'));
       }
       lat = la;
       lon = lo;
       placeName = '${la.toStringAsFixed(3)}, ${lo.toStringAsFixed(3)}';
       tzName = _tz;
     } else {
-      if (_place == null) return setState(() => _error = 'උපන් ස්ථානය තෝරන්න.');
+      if (_place == null) return setState(() => _error = tr('උපන් ස්ථානය තෝරන්න.', 'Pick the birth place.', 'பிறந்த இடத்தைத் தேர்ந்தெடுக்கவும்.'));
       lat = _place!.lat;
       lon = _place!.lon;
       placeName = _place!.label;
@@ -119,35 +120,35 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.initial == null ? 'අලුත් හඳහනක්' : 'හඳහන වෙනස් කරන්න')),
+      appBar: AppBar(title: Text(widget.initial == null ? tr('අලුත් හඳහනක්', 'New chart', 'புதிய ஜாதகம்') : tr('හඳහන වෙනස් කරන්න', 'Edit chart', 'ஜாதகத்தைத் திருத்து'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
-          _Label('නම'),
+          _Label(tr('නම', 'Name', 'பெயர்')),
           TextField(
             key: const Key('name'),
             controller: _name,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(hintText: 'උදා: නිමල් පෙරේරා', prefixIcon: Icon(Icons.person_outline)),
+            decoration: InputDecoration(hintText: tr('උදා: නිමල් පෙරේරා', 'e.g. Nimal Perera', 'எ.கா: நிமல் பெரேரா'), prefixIcon: const Icon(Icons.person_outline)),
           ),
           const SizedBox(height: 16),
-          _Label('ස්ත්‍රී / පුරුෂ (පොරොන්දම් සඳහා)'),
+          _Label(tr('ස්ත්‍රී / පුරුෂ (පොරොන්දම් සඳහා)', 'Female / male (for matching)', 'பெண் / ஆண் (பொருத்தத்திற்கு)')),
           SegmentedButton<Gender>(
-            segments: const [
-              ButtonSegment(value: Gender.male, label: Text('පුරුෂ'), icon: Icon(Icons.male)),
-              ButtonSegment(value: Gender.female, label: Text('ස්ත්‍රී'), icon: Icon(Icons.female)),
+            segments: [
+              ButtonSegment(value: Gender.male, label: Text(tr('පුරුෂ', 'Male', 'ஆண்')), icon: const Icon(Icons.male)),
+              ButtonSegment(value: Gender.female, label: Text(tr('ස්ත්‍රී', 'Female', 'பெண்')), icon: const Icon(Icons.female)),
             ],
             selected: {_gender},
             onSelectionChanged: (s) => setState(() => _gender = s.first),
           ),
           const SizedBox(height: 16),
-          _Label('උපන් දිනය සහ වේලාව'),
+          _Label(tr('උපන් දිනය සහ වේලාව', 'Birth date and time', 'பிறந்த தேதி மற்றும் நேரம்')),
           Row(children: [
             Expanded(
               child: _PickTile(
                 key: const Key('date'),
                 icon: Icons.calendar_month_outlined,
-                text: _date == null ? 'දිනය' : '${_date!.year}-${_two(_date!.month)}-${_two(_date!.day)}',
+                text: _date == null ? tr('දිනය', 'Date', 'தேதி') : '${_date!.year}-${_two(_date!.month)}-${_two(_date!.day)}',
                 onTap: _pickDate,
               ),
             ),
@@ -157,8 +158,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 key: const Key('time'),
                 icon: Icons.schedule,
                 text: _timeUnknown
-                    ? 'නොදනී'
-                    : (_time == null ? 'වේලාව' : '${_two(_time!.hour)}:${_two(_time!.minute)}'),
+                    ? tr('නොදනී', 'Unknown', 'தெரியாது')
+                    : (_time == null ? tr('වේලාව', 'Time', 'நேரம்') : '${_two(_time!.hour)}:${_two(_time!.minute)}'),
                 onTap: _timeUnknown ? null : _pickTime,
               ),
             ),
@@ -167,11 +168,11 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             contentPadding: EdgeInsets.zero,
             value: _timeUnknown,
             onChanged: (v) => setState(() => _timeUnknown = v),
-            title: const Text('උපන් වේලාව දන්නේ නැත'),
-            subtitle: const Text('ලග්නය නොපෙන්වයි; චන්ද්‍ර කේන්දරය පමණි'),
+            title: Text(tr('උපන් වේලාව දන්නේ නැත', 'Birth time not known', 'பிறந்த நேரம் தெரியாது')),
+            subtitle: Text(tr('ලග්නය නොපෙන්වයි; චන්ද්‍ර කේන්දරය පමණි', 'No lagna; Moon chart only', 'லக்னம் காட்டப்படாது; சந்திர ஜாதகம் மட்டும்')),
           ),
           const SizedBox(height: 8),
-          _Label('උපන් ස්ථානය'),
+          _Label(tr('උපන් ස්ථානය', 'Birth place', 'பிறந்த இடம்')),
           if (!_manual)
             Autocomplete<Place>(
               key: ValueKey(_places.length),
@@ -208,9 +209,9 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 key: const Key('place'),
                 controller: ctrl,
                 focusNode: focus,
-                decoration: const InputDecoration(
-                  hintText: 'නගරය හොයන්න: Kandy / මහනුවර / Dubai',
-                  prefixIcon: Icon(Icons.search),
+                decoration: InputDecoration(
+                  hintText: tr('නගරය හොයන්න: Kandy / මහනුවර / Dubai', 'Search a city: Kandy / Colombo / Dubai', 'நகரத்தைத் தேடு: Kandy / Jaffna / Dubai'),
+                  prefixIcon: const Icon(Icons.search),
                 ),
               ),
             ),
@@ -218,8 +219,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             contentPadding: EdgeInsets.zero,
             value: _manual,
             onChanged: (v) => setState(() => _manual = v),
-            title: const Text('ලැයිස්තුවේ නැති ස්ථානයක්'),
-            subtitle: const Text('Latitude / longitude අතින් දමන්න'),
+            title: Text(tr('ලැයිස්තුවේ නැති ස්ථානයක්', 'A place not in the list', 'பட்டியலில் இல்லாத இடம்')),
+            subtitle: Text(tr('Latitude / longitude අතින් දමන්න', 'Enter latitude / longitude by hand', 'அட்சரேகை / தீர்க்கரேகையைக் கையால் உள்ளிடவும்')),
           ),
           if (_manual) ...[
             Row(children: [
@@ -262,7 +263,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             key: const Key('calculate'),
             onPressed: _save,
             icon: const Icon(Icons.auto_awesome),
-            label: const Text('සුරකින්න සහ හඳහන බලන්න'),
+            label: Text(tr('සුරකින්න සහ හඳහන බලන්න', 'Save and see the chart', 'சேமித்து ஜாதகத்தைப் பார்')),
           ),
         ],
       ),

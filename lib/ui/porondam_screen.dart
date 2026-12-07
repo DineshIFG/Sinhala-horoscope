@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../ads/ad_service.dart';
+import '../coins/coin_sheet.dart';
+import '../coins/coin_wallet.dart';
 import '../data/profile.dart';
 import '../engine/constants.dart';
+import '../engine/navamsha.dart';
 import '../engine/porondam.dart';
 import 'app_scope.dart';
 import 'home_screen.dart';
 import 'theme.dart';
+import '../i18n/lang.dart';
 
 /// Pick a bride and a groom from the saved profiles and match them.
 class PorondamScreen extends StatefulWidget {
@@ -29,9 +33,9 @@ class _PorondamScreenState extends State<PorondamScreen> {
     final groom = find(_groomId) ?? items.where((p) => p.gender == Gender.male).firstOrNull;
 
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), children: [
-      Text('පොරොන්දම් ගැලපීම', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      Text(tr('පොරොන්දම් ගැලපීම', 'Horoscope matching', 'ஜாதகப் பொருத்தம்'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 6),
-      Text('සුරැකි හඳහන් දෙකක් තෝරලා ලංකාවේ පාවිච්චි වන ක්‍රමයට පොරොන්දම් බලන්න.',
+      Text(tr('සුරැකි හඳහන් දෙකක් තෝරලා ලංකාවේ පාවිච්චි වන ක්‍රමයට පොරොන්දම් බලන්න.', 'Pick two saved charts and check porondam the way it is done in Sri Lanka.', 'சேமித்த இரண்டு ஜாதகங்களைத் தேர்ந்தெடுத்து இலங்கை முறைப்படி பொருத்தம் பாருங்கள்.'),
           style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       const SizedBox(height: 20),
       if (items.length < 2)
@@ -41,20 +45,20 @@ class _PorondamScreenState extends State<PorondamScreen> {
             child: Column(children: [
               Icon(Icons.people_outline, size: 48, color: theme.colorScheme.primary),
               const SizedBox(height: 12),
-              const Text('පොරොන්දම් බලන්න හඳහන් 2ක් ඕනෑ. "හඳහන්" පිටුවෙන් එකතු කරන්න.',
+              Text(tr('පොරොන්දම් බලන්න හඳහන් 2ක් ඕනෑ. "හඳහන්" පිටුවෙන් එකතු කරන්න.', 'You need 2 charts to match. Add them on the "Charts" page.', 'பொருத்தம் பார்க்க 2 ஜாதகங்கள் தேவை. "ஜாதகங்கள்" பக்கத்தில் சேர்க்கவும்.'),
                   textAlign: TextAlign.center),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => openNewProfile(context),
                 icon: const Icon(Icons.add),
-                label: const Text('අලුත් හඳහනක්'),
+                label: Text(tr('අලුත් හඳහනක්', 'New chart', 'புதிய ஜாதகம்')),
               ),
             ]),
           ),
         )
       else ...[
         _PersonPicker(
-          label: 'මනාලිය',
+          label: tr('මනාලිය', 'Bride', 'மணமகள்'),
           icon: Icons.female,
           value: bride,
           items: items,
@@ -62,7 +66,7 @@ class _PorondamScreenState extends State<PorondamScreen> {
         ),
         Center(
           child: IconButton.filledTonal(
-            tooltip: 'මාරු කරන්න',
+            tooltip: tr('මාරු කරන්න', 'Swap', 'மாற்று'),
             onPressed: () => setState(() {
               final b = bride?.id;
               _brideId = groom?.id;
@@ -72,7 +76,7 @@ class _PorondamScreenState extends State<PorondamScreen> {
           ),
         ),
         _PersonPicker(
-          label: 'මනාලයා',
+          label: tr('මනාලයා', 'Groom', 'மணமகன்'),
           icon: Icons.male,
           value: groom,
           items: items,
@@ -91,7 +95,7 @@ class _PorondamScreenState extends State<PorondamScreen> {
                   ));
                 },
           icon: const Icon(Icons.favorite),
-          label: const Text('පොරොන්දම් බලන්න'),
+          label: Text(tr('පොරොන්දම් බලන්න', 'Check matching', 'பொருத்தம் பார்')),
         ),
       ],
     ]);
@@ -132,18 +136,25 @@ class PorondamResultScreen extends StatelessWidget {
   final Profile bride, groom;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: CoinWallet.instance,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
+    final unlockKey = porondamUnlockKey(bride, groom);
+    final full = !rewardSource.supported || CoinWallet.instance.isUnlocked(unlockKey);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hb = horoscopeOf(bride), hg = horoscopeOf(groom);
     final r = matchPorondam(bride: hb, groom: hg);
     final verdict = switch (r.overall) {
-      PorondamStatus.good => 'හොඳ ගැලපීමක්',
-      PorondamStatus.average => 'මධ්‍යම ගැලපීමක්',
-      PorondamStatus.bad => 'ගැලපීම දුර්වලයි',
+      PorondamStatus.good => tr('හොඳ ගැලපීමක්', 'Good match', 'நல்ல பொருத்தம்'),
+      PorondamStatus.average => tr('මධ්‍යම ගැලපීමක්', 'Average match', 'நடுத்தர பொருத்தம்'),
+      PorondamStatus.bad => tr('ගැලපීම දුර්වලයි', 'Weak match', 'பொருத்தம் குறைவு'),
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('පොරොන්දම්')),
+      appBar: AppBar(title: Text(tr('පොරොන්දම්', 'Matching', 'பொருத்தம்')), actions: const [CoinChip()]),
       bottomNavigationBar: const AdBanner(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
         Container(
@@ -151,17 +162,17 @@ class PorondamResultScreen extends StatelessWidget {
           decoration: BoxDecoration(gradient: headerGradient(scheme), borderRadius: BorderRadius.circular(24)),
           child: Column(children: [
             Row(children: [
-              Expanded(child: _Who(name: bride.name, nak: nakathSi[hb.janmaNakath], rashi: rashiSi[hb.of(Graha.chandra).rashi])),
+              Expanded(child: _Who(name: bride.name, nak: nakathL[hb.janmaNakath], rashi: rashiL[hb.of(Graha.chandra).rashi])),
               const Icon(Icons.favorite, color: brandGold, size: 32),
-              Expanded(child: _Who(name: groom.name, nak: nakathSi[hg.janmaNakath], rashi: rashiSi[hg.of(Graha.chandra).rashi])),
+              Expanded(child: _Who(name: groom.name, nak: nakathL[hg.janmaNakath], rashi: rashiL[hg.of(Graha.chandra).rashi])),
             ]),
             const SizedBox(height: 18),
             Text(verdict, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _Score(value: '${r.majorOk}/10', label: 'දස පොරොන්දම්'),
+              _Score(value: '${r.majorOk}/10', label: tr('දස පොරොන්දම්', '10 main porondam', '10 முக்கிய பொருத்தங்கள்')),
               const SizedBox(width: 28),
-              _Score(value: '${r.goodCount}/${r.items.length}', label: 'හොඳ පොරොන්දම්'),
+              _Score(value: '${r.score}/${r.items.length}', label: tr('ගැළපෙන පොරොන්දම්', 'Porondam that agree', 'பொருந்தும் பொருத்தங்கள்')),
             ]),
           ]),
         ),
@@ -175,8 +186,7 @@ class PorondamResultScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '${r.criticalFails.map((i) => i.name).join(', ')} නොගැලපේ. '
-                    'මේවා වැදගත් නිසා ජ්‍යෝතිෂවේදියෙකුගෙන් අනිවාර්යයෙන් අහන්න.',
+                    tr('${r.criticalFails.map((i) => i.name).join(', ')} නොගැලපේ. මේවා වැදගත් නිසා ජ්‍යෝතිෂවේදියෙකුගෙන් අනිවාර්යයෙන් අහන්න.', '${r.criticalFails.map((i) => porondamNameL(i.key, i.name)).join(', ')} do not agree. These are important, so be sure to ask an astrologer.', '${r.criticalFails.map((i) => porondamNameL(i.key, i.name)).join(', ')} பொருந்தவில்லை. இவை முக்கியமானவை, ஜோதிடரிடம் கட்டாயம் கேளுங்கள்.'),
                     style: TextStyle(color: scheme.onErrorContainer),
                   ),
                 ),
@@ -184,24 +194,83 @@ class PorondamResultScreen extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 8),
-        _SectionTitle('දස පොරොන්දම්'),
-        for (final i in r.major) _ItemTile(item: i),
+        _SectionTitle(tr('දස පොරොන්දම්', '10 main porondam', '10 முக்கிய பொருத்தங்கள்')),
+        for (final i in r.major) _ItemTile(item: i, showDetail: full),
         const SizedBox(height: 8),
-        _SectionTitle('අමතර පොරොන්දම් සහ පාප'),
-        for (final i in r.extra) _ItemTile(item: i),
+        if (full) ...[
+          _SectionTitle(tr('අමතර පොරොන්දම් සහ පාප', 'Other porondam and papa', 'கூடுதல் பொருத்தங்கள் மற்றும் பாபம்')),
+          for (final i in r.extra) _ItemTile(item: i),
+          _NavamshaTile(m: navamshaMatch(hb, hg)),
+        ] else
+          Card(
+            key: const Key('porondam_locked'),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(children: [
+                const Icon(Icons.lock_outline, color: brandGold, size: 32),
+                const SizedBox(height: 8),
+                Text(
+                  tr('අමතර පොරොන්දම් 10 (නාඩි, වෘක්ෂ, ආයුෂ, පක්ෂි, ලිංග ...), පාප ගැලපීම සහ හැම පොරොන්දමකම හේතුව බලන්න.', 'See the other 10 porondam (nadi, vruksha, ayush, pakshi, linga ...), the papa comparison and the reason for each one.', 'மேலும் 10 பொருத்தங்கள் (நாடி, விருட்சம், ஆயுள், பட்சி, லிங்கம் ...), பாப ஒப்பீடு மற்றும் ஒவ்வொன்றின் காரணத்தையும் பாருங்கள்.'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(height: 1.5),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  key: const Key('unlock_porondam'),
+                  onPressed: () => ensureUnlocked(context,
+                      key: unlockKey, cost: CoinRules.porondamCost, what: tr('සම්පූර්ණ පොරොන්දම් වාර්තාව', 'Full matching report', 'முழு பொருத்த அறிக்கை')),
+                  icon: const Icon(Icons.lock_open),
+                  label: Text(tr('කාසි ${CoinRules.porondamCost} න් බලන්න', 'See it for ${CoinRules.porondamCost} coins', '${CoinRules.porondamCost} நாணயங்களில் பார்க்கவும்')),
+                ),
+              ]),
+            ),
+          ),
         const SizedBox(height: 12),
         Card(
           color: scheme.surfaceContainerHighest,
-          child: const Padding(
-            padding: EdgeInsets.all(14),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
             child: Text(
-              'සටහන: මෙය පරිගණක ගණනයකි. වෘක්ෂ, ආයුෂ, පක්ෂි, භූත සහ ලිංග පොරොන්දම් තවම ඇතුළත් කර නැත. '
-              'විවාහයක් ගැන තීරණයකට පෙර හඳහන් දෙකම ජ්‍යෝතිෂවේදියෙකුට පෙන්වන්න.',
-              style: TextStyle(height: 1.5),
+              tr('සටහන: මෙය පරිගණක ගණනයකි. පොරොන්දම් 20 ම ගණනය කර ඇති අතර "මධ්‍යම" ද ගැළපීමක් ලෙස ගණන් කර ඇත. විවාහයක් ගැන තීරණයකට පෙර හඳහන් දෙකම ජ්‍යෝතිෂවේදියෙකුට පෙන්වන්න.', 'Note: this is a computer calculation. All 20 porondam are checked and "average" counts as agreeing. Show both charts to an astrologer before deciding on a marriage.', 'குறிப்பு: இது கணினி கணக்கீடு. 20 பொருத்தங்களும் பார்க்கப்பட்டன; "நடுத்தரம்" பொருந்துவதாகக் கணக்கிடப்படுகிறது. திருமண முடிவுக்கு முன் இரு ஜாதகங்களையும் ஜோதிடரிடம் காட்டுங்கள்.'),
+              style: const TextStyle(height: 1.5),
             ),
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// Unlock key for the full porondam report of one couple.
+String porondamUnlockKey(Profile bride, Profile groom) => 'porondam:${bride.id}|${groom.id}';
+
+/// Navamsha check: extra information, not counted in the 20.
+class _NavamshaTile extends StatelessWidget {
+  const _NavamshaTile({required this.m});
+  final NavamshaMatch m;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = m.ok ? goodColor(scheme) : averageColor(scheme);
+    return Card(
+      key: const Key('navamsha_match'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(m.ok ? Icons.check_circle : Icons.remove_circle, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('නවාංශ ගැලපීම (අමතර තොරතුරක්, 20ට ගණන් නොකෙරේ)', 'Navamsha check (extra information, not counted in the 20)', 'நவாம்ச பொருத்தம் (கூடுதல் தகவல், 20-ல் கணக்கிடப்படாது)'),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              for (final l in m.lines)
+                Text(l, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5)),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -239,16 +308,17 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _ItemTile extends StatelessWidget {
-  const _ItemTile({required this.item});
+  const _ItemTile({required this.item, this.showDetail = true});
   final PorondamItem item;
+  final bool showDetail;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (color, icon, word) = switch (item.status) {
-      PorondamStatus.good => (goodColor(scheme), Icons.check_circle, 'හොඳයි'),
-      PorondamStatus.average => (averageColor(scheme), Icons.remove_circle, 'මධ්‍යම'),
-      PorondamStatus.bad => (badColor(scheme), Icons.cancel, 'නොගැලපේ'),
+      PorondamStatus.good => (goodColor(scheme), Icons.check_circle, tr('හොඳයි', 'Good', 'நன்று')),
+      PorondamStatus.average => (averageColor(scheme), Icons.remove_circle, tr('මධ්‍යම', 'Average', 'நடுத்தரம்')),
+      PorondamStatus.bad => (badColor(scheme), Icons.cancel, tr('නොගැලපේ', 'Does not agree', 'பொருந்தாது')),
     };
     return Card(
       child: Padding(
@@ -259,11 +329,13 @@ class _ItemTile extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700))),
+                Expanded(child: Text(porondamNameL(item.key, item.name), style: const TextStyle(fontWeight: FontWeight.w700))),
                 Text(word, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
               ]),
-              const SizedBox(height: 4),
-              Text(item.detail, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5)),
+              if (showDetail) ...[
+                const SizedBox(height: 4),
+                Text(item.detail, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5)),
+              ],
             ]),
           ),
         ]),

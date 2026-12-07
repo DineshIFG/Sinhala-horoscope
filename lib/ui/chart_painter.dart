@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../engine/constants.dart';
 import '../engine/horoscope.dart';
+import '../i18n/lang.dart';
 
 /// Kendaraya: square with both diagonals and an inner diamond, house 1
 /// (lagnaya) in the top diamond.
@@ -101,12 +101,12 @@ class _ChartPainter extends CustomPainter {
         ),
         if (house == 1 && h.lagnaRashi != null)
           TextSpan(
-            text: '\nලග්නය',
+            text: '\n${tr('ලග්නය', 'Lagna', 'லக்னம்')}',
             style: TextStyle(fontFamily: 'NotoSansSinhala', fontSize: s * 0.03, color: scheme.primary),
           ),
         for (final g in grahas)
           TextSpan(
-            text: '\n${g.graha.short}${g.vakri ? '(ව)' : ''}',
+            text: '\n${g.graha.shortLoc}${g.vakri ? tr('(ව)', '(R)', '(வ)') : ''}',
             style: TextStyle(
               fontFamily: 'NotoSansSinhala',
               fontSize: s * (small ? 0.036 : 0.042),
@@ -137,5 +137,5 @@ class _ChartPainter extends CustomPainter {
 
 /// Rashi number legend under the chart.
 String rashiLegend() => [
-      for (var i = 0; i < 12; i++) '${i + 1} ${rashiSi[i]}',
+      for (var i = 0; i < 12; i++) '${i + 1} ${rashiL[i]}',
     ].join('  ·  ');

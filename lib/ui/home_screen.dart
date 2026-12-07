@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../data/profile.dart';
-import '../engine/constants.dart';
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
 import 'app_scope.dart';
@@ -10,6 +9,8 @@ import 'profile_form_screen.dart';
 import 'result_screen.dart';
 import 'settings_screen.dart';
 import 'theme.dart';
+import 'today_screen.dart';
+import '../i18n/lang.dart';
 
 final Map<String, Horoscope> _cache = {};
 
@@ -33,6 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final pages = [
       const _ProfilesPage(),
+      const TodayScreen(),
       const PorondamScreen(),
       const SettingsScreen(),
     ];
@@ -43,25 +45,29 @@ class _HomeScreenState extends State<HomeScreen> {
               key: const Key('add-profile'),
               onPressed: () => openNewProfile(context),
               icon: const Icon(Icons.add),
-              label: const Text('අලුත් හඳහනක්'),
+              label: Text(tr('අලුත් හඳහනක්', 'New chart', 'புதிய ஜாதகம்')),
             )
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-              icon: Icon(Icons.auto_awesome_outlined),
-              selectedIcon: Icon(Icons.auto_awesome),
-              label: 'හඳහන්'),
+              icon: const Icon(Icons.auto_awesome_outlined),
+              selectedIcon: const Icon(Icons.auto_awesome),
+              label: tr('හඳහන්', 'Charts', 'ஜாதகங்கள்')),
           NavigationDestination(
-              icon: Icon(Icons.favorite_border),
-              selectedIcon: Icon(Icons.favorite),
-              label: 'පොරොන්දම්'),
+              icon: const Icon(Icons.wb_sunny_outlined),
+              selectedIcon: const Icon(Icons.wb_sunny),
+              label: tr('අද', 'Today', 'இன்று')),
           NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings),
-              label: 'සැකසුම්'),
+              icon: const Icon(Icons.favorite_border),
+              selectedIcon: const Icon(Icons.favorite),
+              label: tr('පොරොන්දම්', 'Matching', 'பொருத்தம்')),
+          NavigationDestination(
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings),
+              label: tr('සැකසුම්', 'Settings', 'அமைப்புகள்')),
         ],
       ),
     );
@@ -109,10 +115,10 @@ class _ProfilesPage extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.brightness_5_outlined, size: 64, color: theme.colorScheme.primary.withValues(alpha: 0.4)),
               const SizedBox(height: 16),
-              Text('තවම හඳහන් නැහැ', style: theme.textTheme.titleMedium),
+              Text(tr('තවම හඳහන් නැහැ', 'No charts yet', 'இன்னும் ஜாதகங்கள் இல்லை'), style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Text(
-                'උපන් දිනය, වේලාව සහ ස්ථානය දාලා ඔබේ පළමු හඳහන හදන්න.',
+                tr('උපන් දිනය, වේලාව සහ ස්ථානය දාලා ඔබේ පළමු හඳහන හදන්න.', 'Enter the birth date, time and place to make your first chart.', 'பிறந்த தேதி, நேரம், இடம் கொடுத்து உங்கள் முதல் ஜாதகத்தை உருவாக்குங்கள்.'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
@@ -151,7 +157,7 @@ class _Hero extends StatelessWidget {
                 style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(
-              count == 0 ? 'ලග්න පලාපල, දශා සහ පොරොන්දම්' : 'සුරැකි හඳහන් $count ක්',
+              count == 0 ? tr('ලග්න පලාපල, දශා සහ පොරොන්දම්', 'Lagna forecasts, dasha and matching', 'லக்ன பலன், தசை, பொருத்தம்') : tr('සුරැකි හඳහන් $count ක්', '$count saved charts', 'சேமித்த ஜாதகங்கள்: $count'),
               style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
             ),
           ]),
@@ -185,7 +191,7 @@ class ProfileCard extends StatelessWidget {
     try {
       h = horoscopeOf(profile);
     } catch (_) {}
-    final name = profile.name.isEmpty ? 'නමක් නැත' : profile.name;
+    final name = profile.name.isEmpty ? tr('නමක් නැත', 'No name', 'பெயர் இல்லை') : profile.name;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -207,23 +213,23 @@ class ProfileCard extends StatelessWidget {
                 Text(name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
-                  '${profile.dateText}  ${profile.timeKnown ? profile.timeText : '(වේලාව නොදනී)'}',
+                  '${profile.dateText}  ${profile.timeKnown ? profile.timeText : tr('(වේලාව නොදනී)', '(time unknown)', '(நேரம் தெரியாது)')}',
                   style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                 ),
                 if (h != null) ...[
                   const SizedBox(height: 8),
                   Wrap(spacing: 6, runSpacing: 6, children: [
-                    if (h.lagnaRashi != null) _Chip('ලග්නය ${rashiSi[h.lagnaRashi!]}'),
-                    _Chip(nakathSi[h.janmaNakath]),
+                    if (h.lagnaRashi != null) _Chip(tr('ලග්නය ${rashiL[h.lagnaRashi!]}', 'Lagna ${rashiL[h.lagnaRashi!]}', 'லக்னம் ${rashiL[h.lagnaRashi!]}')),
+                    _Chip(nakathL[h.janmaNakath]),
                   ]),
                 ],
               ]),
             ),
             PopupMenuButton<String>(
               onSelected: (v) => _menu(context, v),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('වෙනස් කරන්න')),
-                PopupMenuItem(value: 'delete', child: Text('මකන්න')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'edit', child: Text(tr('වෙනස් කරන්න', 'Edit', 'திருத்து'))),
+                PopupMenuItem(value: 'delete', child: Text(tr('මකන්න', 'Delete', 'நீக்கு'))),
               ],
             ),
           ]),
@@ -243,11 +249,11 @@ class ProfileCard extends StatelessWidget {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('හඳහන මකන්නද?'),
-          content: Text('"${profile.name}" ගේ හඳහන මෙම දුරකථනයෙන් මැකේ.'),
+          title: Text(tr('හඳහන මකන්නද?', 'Delete this chart?', 'இந்த ஜாதகத்தை நீக்கவா?')),
+          content: Text(tr('"${profile.name}" ගේ හඳහන මෙම දුරකථනයෙන් මැකේ.', 'The chart of "${profile.name}" will be removed from this phone.', '"${profile.name}" ஜாதகம் இந்த தொலைபேசியிலிருந்து நீக்கப்படும்.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('එපා')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('මකන්න')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('එපා', 'Cancel', 'வேண்டாம்'))),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('මකන්න', 'Delete', 'நீக்கு'))),
           ],
         ),
       );

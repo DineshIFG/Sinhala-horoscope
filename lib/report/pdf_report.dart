@@ -16,6 +16,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../engine/birth_details.dart';
 import '../engine/constants.dart';
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
@@ -169,6 +170,13 @@ List<Widget> reportBlocks(Horoscope h, List<PalapalaSection> sections, DateTime 
     const SizedBox(height: 6),
     Text('අයනාංශය: ලාහිරි ${h.ayanamsa.toStringAsFixed(4)}°  ·  (ව) = වක්‍ර  ·  '
         'කේන්දරයේ අංක = රාශි (1 මේෂ ... 12 මීන)', style: label),
+    const SizedBox(height: 4),
+    Text(_birthDetailsLine(h), style: const TextStyle(fontSize: 10, height: 1.5)),
+    if (lagnaSandhi(h) != null) ...[
+      const SizedBox(height: 4),
+      Text(lagnaSandhi(h)!.si,
+          style: const TextStyle(fontSize: 10, height: 1.5, color: Color(0xFFB3261E))),
+    ],
     const SizedBox(height: 10),
     // Maha dasha list.
     _SectionTitle('විංශෝත්තරී මහ දශා'),
@@ -283,4 +291,18 @@ String reportFileName(Horoscope h) {
 Future<void> sharePalapalaPdf(Horoscope h) async {
   final bytes = await buildPalapalaPdf(h);
   await Printing.sharePdf(bytes: bytes, filename: reportFileName(h));
+}
+
+/// Upan dawasa, ishta kalaya, shaka warsha and dasha shesha in one line.
+String _birthDetailsLine(Horoscope h) {
+  final i = h.input;
+  final ishta = ishtaKalaya(i);
+  final shesha = dashaShesha(h);
+  return [
+    'උපන් දවස: ${weekdaySi[sinhalaWeekday(i)]}',
+    if (ishta != null) 'සූර්යෝදය: ${localHm(i, ishta.sunriseUtc)}',
+    if (ishta != null) 'ඉෂ්ට කාලය: පැය ${ishta.ghati} විනාඩි ${ishta.vinadi}',
+    'ශක වර්ෂ ${shakaWarsha(h)} (${raviMasaya(h)} රවි මාසය)',
+    'ශේෂ දශාව: ${shesha.graha.si} අවු. ${shesha.years} මා. ${shesha.months} දි. ${shesha.days}',
+  ].join('  ·  ');
 }
