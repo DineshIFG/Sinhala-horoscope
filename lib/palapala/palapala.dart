@@ -30,7 +30,7 @@ enum PalapalaGroup {
   career('රැකියාව'),
   finance('ආර්ථිකය'),
   health('සෞඛ්‍යය'),
-  grahas('ග්‍රහ තත්ත්වය');
+  grahas('ග්‍රහයන්');
 
   const PalapalaGroup(this.si);
   final String si;
@@ -102,8 +102,6 @@ String grahaBhavaText(GrahaPosition p) {
   return [
     grahaInBhavaTemplate
         .replaceAll('{graha}', p.graha.si)
-        .replaceAll('{n}', '${p.bhava}')
-        .replaceAll('{rashi}', rashiSi[p.rashi])
         .replaceAll('{topic}', bhavaTopic[p.bhava - 1]),
     grahaNature[p.graha.name]!,
     ..._strengthTexts(p),
@@ -145,10 +143,7 @@ PalapalaSection _dashaSection(
 ) {
   final d = dashaText[maha.graha.name]!;
   final p = h.of(maha.graha);
-  final placement = dashaPlacementTemplate
-      .replaceAll('{graha}', maha.graha.si)
-      .replaceAll('{n}', '${p.bhava}')
-      .replaceAll('{topic}', bhavaTopic[p.bhava - 1]);
+  final placement = dashaPlacementTemplate.replaceAll('{topic}', bhavaTopic[p.bhava - 1]);
   final tone = switch (_tone(p)) {
     PalapalaTone.good => dashaToneGood,
     PalapalaTone.mixed => dashaToneMixed,
@@ -191,40 +186,27 @@ PalapalaSection _gocharaSection(Horoscope h, Map<Graha, double> transits) {
   };
   final guru = {2, 5, 7, 9, 11}.contains(j) ? guruGood : guruNeutral;
   return PalapalaSection(
-    'දැනට ග්‍රහ ගමන් (ගෝචර)',
+    'දැනට ශනි හා ගුරු ඔබට බලපාන හැටි',
     intro: introGochara,
     [
-      PalapalaItem(
-        'ඔබේ චන්ද්‍ර රාශිය ${rashiSi[moonRashi]}. '
-        'දැන් ශනි ${rashiSi[rashiOf(transits[Graha.shani]!)]} රාශියේ (ඔබේ චන්ද්‍ර රාශියේ සිට $s වන ස්ථානයේ) ද, '
-        'ගුරු ${rashiSi[rashiOf(transits[Graha.guru]!)]} රාශියේ ($j වන ස්ථානයේ) ද ගමන් කරයි.',
-      ),
-      PalapalaItem(shani, heading: 'ශනි ගෝචරය'),
-      PalapalaItem(guru, heading: 'ගුරු ගෝචරය'),
+      PalapalaItem(shani, heading: 'ශනිගේ බලපෑම'),
+      PalapalaItem(guru, heading: 'ගුරුගේ බලපෑම'),
     ],
   );
 }
 
 String _list(Iterable<Graha> gs) => gs.map((g) => g.si).join(', ');
 
-String _stateLine(GrahaState s) =>
-    '$labelDignity: ${dignitySi[s.dignity.index]} · $labelStrength: ${strengthSi[s.strength.index]}';
-
-/// Full detail paragraph for one graha: placement, dignity, combustion,
-/// lordship, aspects and conjunctions.
+/// Plain detail paragraph for one graha: how strong it is, what else it
+/// rules and who sits with it.
 String grahaStateText(ChartAnalysis a, GrahaState s) {
   final p = s.position;
   return [
-    '${p.graha.si} ${rashiSi[p.rashi]} රාශියේ ${degInRashi(p.longitude)} '
-        '(${nakathSi[p.nakath]} නැකත, ${p.pada} පාදය) ${dignitySi[s.dignity.index]} ලෙස සිටී.',
     // Uchcha / swa / neecha / vakri are already explained by grahaBhavaText.
     if (!p.uchcha && !p.swakshethra && !p.neecha) dignityMeaning[s.dignity.index],
     if (s.asta) astaText,
     if (s.lordOf.isNotEmpty)
-      lordOfTemplate
-          .replaceAll('{houses}', s.lordOf.join(', '))
-          .replaceAll('{topics}', s.lordOf.map((n) => bhavaTopic[n - 1]).join('; ')),
-    aspectsTemplate.replaceAll('{houses}', s.aspects.join(', ')),
+      lordOfTemplate.replaceAll('{topics}', s.lordOf.map((n) => bhavaTopic[n - 1]).join('; ')),
     if (s.conjunct.isNotEmpty) conjunctTemplate.replaceAll('{list}', _list(s.conjunct)),
   ].join(' ');
 }
@@ -248,28 +230,19 @@ PalapalaSection _areaSection(
   String placed(GrahaState s, String template) => template
       .replaceAll('{lord}', s.graha.si)
       .replaceAll('{graha}', s.graha.si)
-      .replaceAll('{n}', '${s.bhava}')
-      .replaceAll('{rashi}', rashiSi[s.position.rashi])
-      .replaceAll('{dignity}', dignitySi[s.dignity.index])
       .replaceAll('{strength}', strengthSi[s.strength.index])
       .replaceAll('{area}', t.name);
 
   final items = <PalapalaItem>[
     PalapalaItem(
       [
-        mainHouseTemplate
-            .replaceAll('{area}', t.name)
-            .replaceAll('{n}', '${area.house}')
-            .replaceAll('{rashi}', rashiSi[an.rashiOfHouse(area.house)])
-            .replaceAll('{lord}', lord.graha.si),
-        occupants.isEmpty
-            ? noOccupants
-            : occupantsTemplate.replaceAll('{list}', _list(occupants)),
-        if (aspecting.isNotEmpty)
-          aspectedByTemplate.replaceAll('{list}', _list(aspecting)),
+        (occupants.isEmpty
+                ? noOccupants
+                : occupantsTemplate.replaceAll('{list}', _list(occupants)))
+            .replaceAll('{area}', t.name),
         if (aspecting.contains(Graha.guru)) guruAspectGood,
       ].join(' '),
-      heading: '$labelMainHouse — ${area.house} වන ගෙය',
+      heading: labelMainHouse,
     ),
     PalapalaItem(
       [
@@ -288,7 +261,7 @@ PalapalaSection _areaSection(
     for (final k in area.karakas)
       if (k != lord.graha)
         PalapalaItem(
-          placed(an.of(k), karakaTemplate),
+          '${placed(an.of(k), karakaTemplate)} ${dignityMeaning[an.of(k).dignity.index]}',
           heading: '$labelKaraka — ${k.si}',
         ),
     ..._areaSpecific(an, area, now),
@@ -306,9 +279,6 @@ PalapalaSection _areaSection(
     final tr = an.transit(area, transits);
     items.add(PalapalaItem(
       [
-        transitTemplate
-            .replaceAll('{g}', '${tr.guruHouse}')
-            .replaceAll('{s}', '${tr.shaniHouse}'),
         if (tr.guruHelps) t.guruTransit,
         if (tr.shaniPresses) t.shaniTransit,
         if (!tr.guruHelps && !tr.shaniPresses) transitNeutral,
@@ -343,13 +313,14 @@ PalapalaSection _areaSection(
   for (final p in periods) {
     final start = p.antara.start.isBefore(now) ? now : p.antara.start;
     items.add(PalapalaItem(
-      '${periodWhyTemplate.replaceAll('{antara}', p.antara.graha.si).replaceAll('{maha}', p.maha.graha.si).replaceAll('{reasons}', p.links.map((l) => linkReasonSi[l.index]).join(', '))} '
-      '${switch (p.tone) { PalapalaTone.good => t.periodGood, PalapalaTone.mixed => t.periodMixed, PalapalaTone.hard => t.periodHard }}',
+      switch (p.tone) {
+        PalapalaTone.good => t.periodGood,
+        PalapalaTone.mixed => t.periodMixed,
+        PalapalaTone.hard => t.periodHard,
+      },
       heading: periodHeadingTemplate
           .replaceAll('{start}', _date(start))
-          .replaceAll('{end}', _date(p.antara.end))
-          .replaceAll('{maha}', p.maha.graha.si)
-          .replaceAll('{antara}', p.antara.graha.si),
+          .replaceAll('{end}', _date(p.antara.end)),
       tone: p.tone,
     ));
   }
@@ -399,21 +370,13 @@ List<PalapalaItem> _areaSpecific(ChartAnalysis an, LifeArea area, DateTime now) 
       return [PalapalaItem(fields(careerFields, gs), heading: labelFields)];
     case LifeArea.marriage:
       final kuja = an.of(Graha.kuja);
-      final froms = <String, int>{
-        if (h.lagnaRashi != null) fromLagnaSi: h.lagnaRashi!,
-        fromChandraSi: h.of(Graha.chandra).rashi,
-      };
-      final hit = froms.entries.where((e) => an.kujaDoshaFrom(e.value)).toList();
+      final froms = [if (h.lagnaRashi != null) h.lagnaRashi!, h.of(Graha.chandra).rashi];
+      final hit = froms.where(an.kujaDoshaFrom).toList();
       final mild = kuja.dignity == Dignity.swa || kuja.dignity == Dignity.uchcha;
       return [
         PalapalaItem(
           [
-            if (hit.isEmpty)
-              kujaDoshaNo
-            else
-              kujaDoshaYes
-                  .replaceAll('{from}', hit.first.key)
-                  .replaceAll('{n}', '${houseFrom(kuja.position.rashi, hit.first.value)}'),
+            if (hit.isEmpty) kujaDoshaNo else kujaDoshaYes,
             if (hit.isNotEmpty && mild) kujaDoshaMild,
             porondamHint,
           ].join(' '),
@@ -426,9 +389,7 @@ List<PalapalaItem> _areaSpecific(ChartAnalysis an, LifeArea area, DateTime now) 
       final yes = an.lordsConnected(2, 11);
       return [
         PalapalaItem(
-          (yes ? dhanaYogaYes : dhanaYogaNo)
-              .replaceAll('{l2}', an.lordOfHouse(2).si)
-              .replaceAll('{l11}', an.lordOfHouse(11).si),
+          yes ? dhanaYogaYes : dhanaYogaNo,
           heading: labelDhanaYoga,
           tone: yes ? PalapalaTone.good : PalapalaTone.mixed,
         ),
@@ -440,15 +401,7 @@ List<PalapalaItem> _areaSpecific(ChartAnalysis an, LifeArea area, DateTime now) 
           : dusthana.contains(l6.bhava)
               ? health6InDusthana
               : health6Other;
-      return [
-        PalapalaItem(
-          healthWatchTemplate
-              .replaceAll('{lord}', l6.graha.si)
-              .replaceAll('{n}', '${l6.bhava}')
-              .replaceAll('{text}', text),
-          heading: labelHealthWatch,
-        ),
-      ];
+      return [PalapalaItem(text, heading: labelHealthWatch)];
   }
 }
 
@@ -460,32 +413,7 @@ String _fill(String s, Map<String, String> v) {
 
 PalapalaItem _yogaItem(ChartAnalysis an, FoundYoga y) {
   final t = yogaText[y.yoga.name]!;
-  var list = '';
-  if (y.yoga == Yoga.rajaYoga) {
-    final pairs = rajaPairs(an);
-    list = pairs.isEmpty
-        ? ''
-        : ': ${pairs.map((p) => _fill(rajaPairTemplate, {
-              'a': p.kendraLord.si,
-              'k': '${p.k}',
-              'b': p.trikonaLord.si,
-              't': '${p.t}',
-            })).join('; ')}';
-  } else if (y.yoga == Yoga.vipareeta) {
-    list = [
-      for (var i = 0; i < y.grahas.length; i++)
-        _fill(vipareetaTemplate, {
-          'graha': y.grahas[i].si,
-          'n': '${y.houses[i]}',
-          'm': '${an.of(y.grahas[i]).bhava}',
-        }),
-    ].join(', ');
-  }
-  final text = _fill(t.text, {
-    'grahas': _list(y.grahas),
-    'n': y.houses.isEmpty ? '' : '${y.houses.first}',
-    'list': list,
-  });
+  final text = t.text.replaceAll('{grahas}', _list(y.grahas));
   return PalapalaItem(
     [
       text,
@@ -524,12 +452,8 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
   ));
 
   items.add(PalapalaItem(
-    _fill(lord7Template, {
-      'lord': l7.graha.si,
-      'n': '${l7.bhava}',
-      'text': lord7InHouse[l7.bhava - 1],
-    }),
-    heading: '$labelLord7 — ${l7.graha.si}',
+    lord7InHouse[l7.bhava - 1],
+    heading: labelLord7,
     tone: dusthana.contains(l7.bhava)
         ? PalapalaTone.hard
         : kendraTrikona.contains(l7.bhava)
@@ -540,16 +464,11 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
   final shukraBad = m.signs.contains(MarriageSign.shukraAfflicted);
   items.add(PalapalaItem(
     [
-      _fill(shukraTemplate, {
-        'n': '${sh.bhava}',
-        'rashi': rashiSi[sh.position.rashi],
-        'dignity': dignitySi[sh.dignity.index],
-        'strength': strengthSi[sh.strength.index],
-      }),
+      shukraTemplate.replaceAll('{strength}', strengthSi[sh.strength.index]),
       if (sh.dignity == Dignity.neecha) shukraNeecha,
       if (sh.strength == Strength.strong) shukraStrong,
       if (m.shukraWith.isNotEmpty) shukraWithTemplate.replaceAll('{list}', _list(m.shukraWith)),
-      if (sh.bhava == 6 || sh.bhava == 8) shukraDusthanaTemplate.replaceAll('{n}', '${sh.bhava}'),
+      if (sh.bhava == 6 || sh.bhava == 8) shukraDusthana,
       if (sh.asta) astaText,
     ].join(' '),
     heading: labelShukra,
@@ -563,16 +482,13 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
   String d9(GrahaState s) {
     final r = navamshaOf(s.position.longitude);
     final d = dignityIn(s.graha, r);
+    final strong = d == Dignity.uchcha || d == Dignity.swa;
+    final weak = d == Dignity.neecha;
+    final same = r == s.position.rashi;
     return [
-      _fill(navamshaTemplate, {
-        'graha': s.graha.si,
-        'rashi': rashiSi[r],
-        'dignity': dignitySi[d.index],
-      }),
-      if (r == s.position.rashi) navamshaVargottama.replaceAll('{graha}', s.graha.si),
-      if (d == Dignity.uchcha || d == Dignity.swa) navamshaStrong,
-      if (d == Dignity.neecha) navamshaWeak,
-    ].join(' ');
+      if (strong) navamshaStrong else if (weak) navamshaWeak else if (!same) navamshaNeutral,
+      if (same) navamshaVargottama,
+    ].join(' ').replaceAll('{graha}', s.graha.si);
   }
 
   items.add(PalapalaItem(
@@ -593,12 +509,7 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
     ];
     items.add(PalapalaItem(
       [
-        _fill(guruPatiTemplate, {
-          'n': '${gu.bhava}',
-          'rashi': rashiSi[gu.position.rashi],
-          'dignity': dignitySi[gu.dignity.index],
-          'strength': strengthSi[gu.strength.index],
-        }),
+        guruPatiTemplate.replaceAll('{strength}', strengthSi[gu.strength.index]),
         if (gu.strength == Strength.strong) guruPatiStrong,
         if (gu.strength == Strength.weak) guruPatiWeak,
         if (with_.isNotEmpty) guruPatiWithTemplate.replaceAll('{list}', _list(with_)),
@@ -621,8 +532,6 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
       if (m.guruOn8) guruOn8Text,
       _fill(lord8Template, {
         'lord': l8.graha.si,
-        'n': '${l8.bhava}',
-        'dignity': dignitySi[l8.dignity.index],
         'strength': strengthSi[l8.strength.index],
       }),
       if (l8.strength == Strength.strong) lord8Strong,
@@ -644,7 +553,6 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
     'list': _list(m.kartariGrahas),
     'l5': an.lordOfHouse(5).si,
     'l7': l7.graha.si,
-    'n': '${l7.bhava}',
   };
   for (final s in MarriageSign.values) {
     if (!m.signs.contains(s) || covered.contains(s)) continue;
@@ -663,10 +571,8 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
   final reasons = [
     for (final s in MarriageSign.values)
       if (m.signs.contains(s) && s.mismatch > 0)
-        _fill(mismatchReason[s.name]!, {
-          'list': _list([for (final g in m.in7) if (g == Graha.rahu || g == Graha.ketu) g]),
-          'n': '${l7.bhava}',
-        }),
+        mismatchReason[s.name]!.replaceAll(
+            '{list}', _list([for (final g in m.in7) if (g == Graha.rahu || g == Graha.ketu) g])),
   ];
   final protects = [
     for (final s in MarriageSign.values)
@@ -690,8 +596,8 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
   final r7 = m.rashi7;
   items.add(PalapalaItem(
     [
-      _fill(spouseRashiTemplate, {'rashi': rashiSi[r7], 'traits': spouseByRashi[r7]}),
-      _fill(spouseLordTemplate, {'lord': l7.graha.si, 'traits': spouseByLord[l7.graha.name]!}),
+      spouseRashiTemplate.replaceAll('{traits}', spouseByRashi[r7]),
+      spouseLordTemplate.replaceAll('{traits}', spouseByLord[l7.graha.name]!),
       spouseDirectionTemplate.replaceAll('{dir}', directionSi[r7 % 4]),
     ].join(' '),
     heading: labelSpouse,
@@ -715,10 +621,6 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
         final current = p.antara.contains(now);
         items.add(PalapalaItem(
           [
-            periodWhyTemplate
-                .replaceAll('{antara}', p.antara.graha.si)
-                .replaceAll('{maha}', p.maha.graha.si)
-                .replaceAll('{reasons}', p.links.map((l) => linkReasonSi[l.index]).join(', ')),
             switch (p.tone) {
               PalapalaTone.good => areaText['marriage']!.periodGood,
               PalapalaTone.mixed => areaText['marriage']!.periodMixed,
@@ -730,8 +632,6 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
           heading: _fill(windowHeadingTemplate, {
             'start': _date(start),
             'end': _date(p.antara.end),
-            'maha': p.maha.graha.si,
-            'antara': p.antara.graha.si,
             'a1': '${ageAt(h, start).floor()}',
             'a2': '${ageAt(h, p.antara.end).floor()}',
           }),
@@ -761,7 +661,7 @@ List<PalapalaSection> buildPalapala(
       'චන්ද්‍ර රාශිය ${rashiSi[h.of(Graha.chandra).rashi]}.',
     ),
     PalapalaItem(nakathText[h.janmaNakath], heading: labelNature),
-    PalapalaItem(nakathLordTemplate.replaceAll('{lord}', lord), heading: 'නැකත් අධිපති'),
+    PalapalaItem(nakathLordTemplate.replaceAll('{lord}', lord), heading: 'ඔබේ නැකතේ ග්‍රහයා'),
   ]));
 
   final maha = h.mahaAt(now);
@@ -786,14 +686,14 @@ List<PalapalaSection> buildPalapala(
 
   final fromLagna = h.lagnaRashi != null;
   out.add(PalapalaSection(
-    fromLagna ? 'ග්‍රහ පිහිටීම හා තත්ත්වය' : 'ග්‍රහ පිහිටීම හා තත්ත්වය (චන්ද්‍රයාගේ සිට)',
+    'එක් එක් ග්‍රහයාගේ බලපෑම',
     intro: '${fromLagna ? introBhava : introBhavaFromMoon} $introGrahaState',
     group: PalapalaGroup.grahas,
     [
       for (final p in h.grahas)
         PalapalaItem(
           '${grahaBhavaText(p)}\n\n${grahaStateText(an, an.of(p.graha))}',
-          heading: '${p.graha.si} — ${p.bhava} වන ගෙය  ·  ${_stateLine(an.of(p.graha))}',
+          heading: '${p.graha.si} — ${strengthSi[an.of(p.graha).strength.index]}',
           tone: _tone(p),
         ),
     ],

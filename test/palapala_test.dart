@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadahana/engine/constants.dart';
-import 'package:hadahana/engine/dasha.dart';
-import 'package:hadahana/engine/horoscope.dart';
 import 'package:hadahana/palapala/analysis.dart';
 import 'package:hadahana/palapala/areas_si.dart';
 import 'package:hadahana/palapala/palapala.dart';
@@ -9,44 +7,7 @@ import 'package:hadahana/palapala/texts_si.dart';
 import 'package:hadahana/palapala/yogas.dart';
 import 'package:hadahana/palapala/yogas_si.dart';
 
-/// Builds a synthetic chart: lagna in [lagnaRashi] (null = time unknown),
-/// grahas spread around the zodiac so every bhava and strength case is hit.
-Horoscope _chart(int? lagnaRashi, {double shift = 0, Map<Graha, double>? at, bool? female}) {
-  final birth = DateTime.utc(1990, 5, 15, 5);
-  final longs = <Graha, double>{
-    for (final g in Graha.values) g: at?[g] ?? (g.index * 41.0 + shift) % 360,
-  };
-  final lagnaLon = lagnaRashi == null ? null : lagnaRashi * 30.0 + 10;
-  final first = lagnaRashi ?? rashiOf(longs[Graha.chandra]!);
-  return Horoscope(
-    input: BirthInput(
-      female: female,
-      name: 'test',
-      year: 1990,
-      month: 5,
-      day: 15,
-      hour: 10,
-      minute: 30,
-      lat: 6.93,
-      lon: 79.85,
-      placeName: 'Colombo',
-    ),
-    birthUtc: birth,
-    julianDay: 0,
-    ayanamsa: 0,
-    lagnaLongitude: lagnaLon,
-    grahas: [
-      for (final g in Graha.values)
-        GrahaPosition(
-          graha: g,
-          longitude: longs[g]!,
-          speed: g == Graha.shani ? -0.01 : 1,
-          bhava: (rashiOf(longs[g]!) - first + 12) % 12 + 1,
-        ),
-    ],
-    dasha: vimshottari(longs[Graha.chandra]!, birth),
-  );
-}
+import 'helpers.dart';
 
 void main() {
   test('every text table is complete', () {
@@ -67,7 +28,7 @@ void main() {
     };
     for (var shift = 0.0; shift < 360; shift += 30) {
       for (final lagna in [null, ...List.generate(12, (i) => i)]) {
-        final h = _chart(lagna, shift: shift);
+        final h = chart(lagna, shift: shift);
         final sections = buildPalapala(
           h,
           now: DateTime.utc(2026, 12, 4),
@@ -88,6 +49,27 @@ void main() {
     }
   });
 
+  test('palapala avoids technical astrology words', () {
+    // Plain language for readers who do not know astrology.
+    final transits = {for (final g in Graha.values) g: (g.index * 67.0) % 360};
+    for (var shift = 0.0; shift < 360; shift += 45) {
+      for (final lagna in [null, 0, 4, 9]) {
+        for (final female in [null, true, false]) {
+          final sections = buildPalapala(chart(lagna, shift: shift, female: female),
+              now: DateTime.utc(2026, 12, 4), transits: transits);
+          for (final s in sections) {
+            final all = [s.title, s.intro ?? '', for (final i in s.items) '${i.heading ?? ''} ${i.text}'];
+            for (final t in all) {
+              for (final w in jargon) {
+                expect(t, isNot(contains(w)), reason: '"$w" in: $t');
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
   test('every life area has texts and one section with a rating', () {
     for (final a in LifeArea.values) {
       expect(areaText[a.name], isNotNull, reason: a.name);
@@ -96,7 +78,7 @@ void main() {
       expect(careerFields[g.name], isNotNull);
       expect(studyFields[g.name], isNotNull);
     }
-    final sections = buildPalapala(_chart(3), now: DateTime.utc(2026, 12, 4));
+    final sections = buildPalapala(chart(3), now: DateTime.utc(2026, 12, 4));
     for (final g in PalapalaGroup.values) {
       expect(sections.where((s) => s.group == g), isNotEmpty, reason: g.name);
     }
@@ -109,7 +91,7 @@ void main() {
 
   test('dignity, lordship and aspects', () {
     // Lagna Mesha (0): Kuja rules 1 and 8, Shani rules 10 and 11.
-    final an = ChartAnalysis(_chart(0));
+    final an = ChartAnalysis(chart(0));
     expect(an.of(Graha.kuja).lordOf, [1, 8]);
     expect(an.of(Graha.shani).lordOf, [10, 11]);
     expect(an.of(Graha.rahu).lordOf, isEmpty);
@@ -123,7 +105,7 @@ void main() {
   });
 
   test('future periods lie in the window, link to the area, and are ordered', () {
-    final h = _chart(5, shift: 30);
+    final h = chart(5, shift: 30);
     final an = ChartAnalysis(h);
     final now = DateTime.utc(2026, 12, 4);
     final until = now.add(const Duration(days: 15 * 366));
@@ -168,7 +150,7 @@ void main() {
   test('Rahu and Shani in the 7th point to an unconventional, late marriage', () {
     // Mesha lagna: 7th is Tula (180°+). Rahu and Shani there, Shukra (7th
     // lord) neecha in the 6th, Guru in the 2nd (no aspect on 7).
-    final h = _chart(0, at: {
+    final h = chart(0, at: {
       Graha.ravi: 20,
       Graha.chandra: 100,
       Graha.kuja: 130,
@@ -201,7 +183,7 @@ void main() {
 
   test('Guru in the 7th with a strong 7th lord is a well matched marriage', () {
     // Mesha lagna: Guru in Tula (7), Shukra in Tula (own rashi, 7th lord).
-    final h = _chart(0, at: {
+    final h = chart(0, at: {
       Graha.ravi: 100,
       Graha.chandra: 40,
       Graha.kuja: 280,
@@ -221,7 +203,7 @@ void main() {
   test('yogas', () {
     // Mesha lagna. Guru in Kataka (uchcha, 4th) = Hamsa, kendra from
     // Chandra in Mesha = Gaja Kesari. Ravi + Budha in Mesha = Budha-Aditya.
-    final h = _chart(0, at: {
+    final h = chart(0, at: {
       Graha.ravi: 10,
       Graha.chandra: 5,
       Graha.kuja: 280,
@@ -243,7 +225,7 @@ void main() {
   });
 
   test('kala sarpa when all grahas are on one side of Rahu', () {
-    final h = _chart(0, at: {
+    final h = chart(0, at: {
       Graha.rahu: 0,
       Graha.ketu: 180,
       Graha.ravi: 10,
@@ -272,7 +254,7 @@ void main() {
       Graha.ketu: 100,
     };
     PalapalaSection marriage(bool? female) =>
-        buildPalapala(_chart(0, at: at, female: female), now: DateTime.utc(2026, 12, 4))
+        buildPalapala(chart(0, at: at, female: female), now: DateTime.utc(2026, 12, 4))
             .singleWhere((s) => s.group == PalapalaGroup.marriage);
     String all(PalapalaSection s) => s.items.map((i) => '${i.heading} ${i.text}').join('\n');
 
@@ -280,10 +262,10 @@ void main() {
       final s = marriage(true);
       final m8 = s.items.singleWhere((i) => i.heading == label8Female);
       expect(m8.tone, PalapalaTone.hard);
-      expect(m8.text, contains('කුජ 8 වන ගෙයි'));
+      expect(m8.text, contains('අඟහරු (කුජ) මෙම කොටසේ'));
       final guru = s.items.singleWhere((i) => i.heading == labelGuruPati);
       expect(guru.tone, PalapalaTone.hard);
-      final m = MarriageAnalysis(ChartAnalysis(_chart(0, at: at, female: true)));
+      final m = MarriageAnalysis(ChartAnalysis(chart(0, at: at, female: true)));
       expect(m.signs, contains(MarriageSign.guruAfflicted));
       final text = all(s);
       expect(text, isNot(contains('සහකාරිය')));
@@ -294,7 +276,7 @@ void main() {
       final s = marriage(false);
       expect(s.items.any((i) => i.heading == label8), isTrue);
       expect(s.items.any((i) => i.heading == labelGuruPati), isFalse);
-      final m = MarriageAnalysis(ChartAnalysis(_chart(0, at: at, female: false)));
+      final m = MarriageAnalysis(ChartAnalysis(chart(0, at: at, female: false)));
       expect(m.signs, isNot(contains(MarriageSign.guruAfflicted)));
       final text = all(s);
       expect(text, isNot(contains('සහකරු/')));
