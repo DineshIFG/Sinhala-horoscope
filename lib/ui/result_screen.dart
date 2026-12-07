@@ -10,25 +10,52 @@ import '../palapala/texts_si.dart';
 import '../ads/ad_service.dart';
 import '../data/profile.dart';
 import '../report/pdf_report.dart';
+import '../chat/answers_si.dart';
+import 'ask_tab.dart';
 import 'chart_painter.dart';
 import 'theme.dart';
 
 String _date(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key, required this.horoscope, this.profile});
 
   final Horoscope horoscope;
   final Profile? profile;
 
   @override
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  late final List<PalapalaSection> _sections;
+  final _group = ValueNotifier(PalapalaGroup.general);
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now().toUtc();
+    Map<Graha, double>? transits;
+    try {
+      transits = currentPositions(SwephEphemeris(), now);
+    } catch (_) {}
+    _sections = buildPalapala(widget.horoscope, now: now, transits: transits);
+  }
+
+  @override
+  void dispose() {
+    _group.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final h = horoscope;
+    final h = widget.horoscope;
     final title = h.input.name.isEmpty ? 'හඳහන' : h.input.name;
     final scheme = Theme.of(context).colorScheme;
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(title: Text(title), actions: [
           IconButton(
@@ -65,6 +92,7 @@ class ResultScreen extends StatelessWidget {
                     Tab(text: 'ග්‍රහයන්', height: 38),
                     Tab(text: 'දශා', height: 38),
                     Tab(text: 'පලාපල', height: 38),
+                    Tab(text: chatTabLabel, height: 38),
                   ],
                 ),
               ),
@@ -75,7 +103,17 @@ class ResultScreen extends StatelessWidget {
               _ChartTab(h: h),
               _GrahaTab(h: h),
               _DashaTab(h: h),
-              _PalapalaTab(h: h),
+              _PalapalaTab(sections: _sections, group: _group),
+              Builder(
+                builder: (context) => AskTab(
+                  sections: _sections,
+                  name: h.input.name,
+                  onMore: (g) {
+                    _group.value = g;
+                    DefaultTabController.of(context).animateTo(3);
+                  },
+                ),
+              ),
             ],
           ),
         ),
@@ -380,34 +418,21 @@ class _DashaTab extends StatelessWidget {
   }
 }
 
-class _PalapalaTab extends StatefulWidget {
-  const _PalapalaTab({required this.h});
-  final Horoscope h;
+class _PalapalaTab extends StatelessWidget {
+  const _PalapalaTab({required this.sections, required this.group});
+  final List<PalapalaSection> sections;
+  final ValueNotifier<PalapalaGroup> group;
 
   @override
-  State<_PalapalaTab> createState() => _PalapalaTabState();
-}
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: group,
+        builder: (context, g, _) => _build(context, g),
+      );
 
-class _PalapalaTabState extends State<_PalapalaTab> {
-  late final List<PalapalaSection> _sections;
-  PalapalaGroup _group = PalapalaGroup.general;
-
-  @override
-  void initState() {
-    super.initState();
-    final now = DateTime.now().toUtc();
-    Map<Graha, double>? transits;
-    try {
-      transits = currentPositions(SwephEphemeris(), now);
-    } catch (_) {}
-    _sections = buildPalapala(widget.h, now: now, transits: transits);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _build(BuildContext context, PalapalaGroup selected) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final shown = _sections.where((s) => s.group == _group).toList();
+    final shown = sections.where((s) => s.group == selected).toList();
     Color toneColor(PalapalaTone t) => switch (t) {
           PalapalaTone.good => const Color(0xFF2E7D32),
           PalapalaTone.mixed => const Color(0xFFB7791F),
@@ -423,14 +448,14 @@ class _PalapalaTabState extends State<_PalapalaTab> {
               child: ChoiceChip(
                 key: Key('group-${g.name}'),
                 label: Text(g.si),
-                selected: g == _group,
-                onSelected: (_) => setState(() => _group = g),
+                selected: g == selected,
+                onSelected: (_) => group.value = g,
               ),
             ),
         ]),
       ),
       const SizedBox(height: 8),
-      if (_group == PalapalaGroup.general)
+      if (selected == PalapalaGroup.general)
         Card(
           color: scheme.tertiaryContainer,
           child: const Padding(padding: EdgeInsets.all(12), child: Text(draftNotice)),
