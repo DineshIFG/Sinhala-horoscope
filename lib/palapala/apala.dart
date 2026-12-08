@@ -24,6 +24,7 @@ class ApalaPeriod {
     required this.end,
     required this.advice,
     this.strong = false,
+    this.graha,
   });
   final ApalaKind kind;
   final String name;
@@ -32,6 +33,9 @@ class ApalaPeriod {
 
   /// The heavier kinds (Erashtaka, Ashtama Shani, dasha sandhi).
   final bool strong;
+
+  /// The graha behind it (for the piliyam).
+  final Graha? graha;
 
   bool activeAt(DateTime t) => !t.isBefore(start) && t.isBefore(end);
 }
@@ -71,9 +75,9 @@ List<ApalaPeriod> apalaPeriods(Horoscope h, DateTime from, PositionsAt pos, {int
     out.add(switch (g) {
       Graha.shani => ApalaPeriod(
           kind: ApalaKind.shani, name: name, start: start, end: t, advice: _shaniAdvice,
-          strong: !name.startsWith('අර්ධ')),
-      Graha.rahu => ApalaPeriod(kind: ApalaKind.rahu, name: name, start: start, end: t, advice: _rahuAdvice),
-      _ => ApalaPeriod(kind: ApalaKind.kuja, name: name, start: start, end: t, advice: _kujaAdvice),
+          strong: !name.startsWith('අර්ධ'), graha: Graha.shani),
+      Graha.rahu => ApalaPeriod(kind: ApalaKind.rahu, name: name, start: start, end: t, advice: _rahuAdvice, graha: Graha.rahu),
+      _ => ApalaPeriod(kind: ApalaKind.kuja, name: name, start: start, end: t, advice: _kujaAdvice, graha: Graha.kuja),
     });
   }
 
@@ -110,7 +114,8 @@ List<ApalaPeriod> apalaPeriods(Horoscope h, DateTime from, PositionsAt pos, {int
           start: sandhiStart,
           end: m.end,
           advice: _sandhiAdvice,
-          strong: true));
+          strong: true,
+          graha: m.graha));
     }
     for (final a in m.antara) {
       if (a.end.isBefore(from) || a.start.isAfter(end)) continue;
@@ -120,7 +125,8 @@ List<ApalaPeriod> apalaPeriods(Horoscope h, DateTime from, PositionsAt pos, {int
             name: '${m.graha.si} මහ දශාවේ ${a.graha.si} අන්තර් දශාව',
             start: a.start,
             end: a.end,
-            advice: _dashaAdvice));
+            advice: _dashaAdvice,
+            graha: a.graha));
       }
     }
   }

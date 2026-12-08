@@ -162,6 +162,32 @@ class Panchanga {
   final String? poya;
 
   bool get amavaka => tithi == 29;
+
+  /// Good times of the day in plain form: the subha horas joined where they
+  /// touch, with Rahu kalaya cut out.
+  List<TimeSpan> get goodTimes {
+    final out = <TimeSpan>[];
+    void add(DateTime s, DateTime e) {
+      if (e.difference(s).inMinutes < 5) return; // a sliver left by Rahu kalaya
+      if (out.isNotEmpty && !out.last.end.isBefore(s)) {
+        out[out.length - 1] = TimeSpan(out.last.start, e.isAfter(out.last.end) ? e : out.last.end);
+      } else {
+        out.add(TimeSpan(s, e));
+      }
+    }
+
+    final r = rahuKalaya;
+    for (final h in horas.where((h) => h.subha)) {
+      final s = h.span.start, e = h.span.end;
+      if (!e.isAfter(r.start) || !s.isBefore(r.end)) {
+        add(s, e);
+      } else {
+        if (s.isBefore(r.start)) add(s, r.start);
+        if (e.isAfter(r.end)) add(r.end, e);
+      }
+    }
+    return out;
+  }
 }
 
 /// Local wall-clock time of [utc] at [place].

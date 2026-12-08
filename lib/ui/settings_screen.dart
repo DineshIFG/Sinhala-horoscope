@@ -8,6 +8,8 @@ import '../notify/reschedule.dart';
 import 'app_scope.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
+import 'look.dart';
+import '../share/share_card.dart';
 
 /// Backup (export / import) and about / licences.
 class SettingsScreen extends StatelessWidget {
@@ -39,6 +41,19 @@ class SettingsScreen extends StatelessWidget {
       const SizedBox(height: 12),
       Card(
         child: ListTile(
+          key: const Key('invite'),
+          leading: const Icon(Icons.group_add_outlined),
+          title: Text(tr('යාළුවන්ට කියන්න', 'Invite friends', 'நண்பர்களை அழைக்கவும்')),
+          subtitle: Text(tr('Share කළාම ඔබට කාසි ${CoinRules.shareBonus} (දවසට ${CoinRules.sharesPerDay} පාරක්). ඔබේ link එකෙන් install කරන යාළුවාට කාසි ${CoinRules.friendBonus}.',
+              'Share and get ${CoinRules.shareBonus} coins (${CoinRules.sharesPerDay} times a day). A friend who installs from your link gets ${CoinRules.friendBonus} coins.',
+              'பகிர்ந்தால் ${CoinRules.shareBonus} நாணயங்கள். உங்கள் இணைப்பில் நிறுவும் நண்பருக்கு ${CoinRules.friendBonus} நாணயங்கள்.')),
+          trailing: const Icon(Icons.share),
+          onTap: () => shareInvite(context),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Card(
+        child: ListTile(
           key: const Key('language'),
           leading: const Icon(Icons.translate),
           title: Text(tr('භාෂාව', 'Language', 'மொழி')),
@@ -53,13 +68,55 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
+      ListenableBuilder(
+        listenable: AppLook.instance,
+        builder: (context, _) => Card(
+        child: Column(children: [
+          ListTile(
+            key: const Key('palette'),
+            leading: const Icon(Icons.palette_outlined),
+            title: Text(tr('පාට', 'Colours', 'நிறம்')),
+            subtitle: Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final p in AppPalette.values)
+                ChoiceChip(
+                  key: Key('palette-${p.name}'),
+                  avatar: CircleAvatar(backgroundColor: p.top),
+                  label: Text(p.loc),
+                  selected: AppLook.instance.palette == p,
+                  onSelected: (_) => AppLook.instance.set(palette: p),
+                ),
+            ]),
+          ),
+          SwitchListTile(
+            key: const Key('south_chart'),
+            secondary: const Icon(Icons.grid_view),
+            title: Text(tr('දකුණු ඉන්දියානු කේන්දර හැඩය', 'South Indian chart style', 'தென்னிந்திய ஜாதகக் கட்டம்')),
+            subtitle: Text(tr('කොටු 12 ක හතරැස් කේන්දරය (දෙමළ / මලයාලම් ක්‍රමය)', 'Square chart with fixed signs (Tamil / Malayalam style)', 'நிலையான ராசிகளுடன் சதுரக் கட்டம்')),
+            value: AppLook.instance.southChart,
+            onChanged: (v) => AppLook.instance.set(southChart: v),
+          ),
+          ListTile(
+            key: const Key('text_size'),
+            leading: const Icon(Icons.format_size),
+            title: Text(tr('අකුරු ප්‍රමාණය', 'Text size', 'எழுத்து அளவு')),
+            trailing: DropdownButton<TextSize>(
+              value: AppLook.instance.textSize,
+              underline: const SizedBox.shrink(),
+              items: [for (final t in TextSize.values) DropdownMenuItem(value: t, child: Text(t.loc))],
+              onChanged: (t) => AppLook.instance.set(textSize: t),
+            ),
+          ),
+        ]),
+      ),
+      ),
+      const SizedBox(height: 12),
       Card(
         child: ListenableBuilder(
           listenable: NotifyService.instance,
           builder: (context, _) {
             final n = NotifyService.instance;
-            Future<void> set({bool? daily, bool? events, int? hour}) async {
-              await n.update(daily: daily, events: events, hour: hour);
+            Future<void> set({bool? daily, bool? events, int? hour, bool? rahu, bool? birthdays}) async {
+              await n.update(daily: daily, events: events, hour: hour, rahu: rahu, birthdays: birthdays);
               await rescheduleNotifications(store);
             }
 
@@ -89,6 +146,24 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(tr('පොහොයට හා ශනි, ගුරු, රාහු මාරු වෙන්න කලින් දවසේ මතක් කරනවා', 'Reminds you the day before a poya and before Saturn, Jupiter or Rahu change sign', 'பௌர்ணமி மற்றும் சனி, குரு, ராகு பெயர்ச்சிக்கு முந்தைய நாள் நினைவூட்டும்')),
                 value: n.events,
                 onChanged: (v) => set(events: v),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                key: const Key('notify_rahu'),
+                secondary: const Icon(Icons.timer_outlined),
+                title: Text(tr('රාහු කාලය එන්න කලින්', 'Before Rahu kalam', 'ராகு காலத்திற்கு முன்')),
+                subtitle: Text(tr('රාහු කාලය පටන් ගන්න විනාඩි 15 කට කලින් මතක් කරනවා', 'Reminds you 15 minutes before Rahu kalam starts', 'ராகு காலம் தொடங்க 15 நிமிடம் முன் நினைவூட்டும்')),
+                value: n.rahu,
+                onChanged: (v) => set(rahu: v),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                key: const Key('notify_birthdays'),
+                secondary: const Icon(Icons.cake_outlined),
+                title: Text(tr('උපන්දින', 'Birthdays', 'பிறந்தநாட்கள்')),
+                subtitle: Text(tr('පවුලේ අයගේ උපන්දිනේ උදේ මතක් කරනවා', 'Reminds you on the morning of a family member\'s birthday', 'குடும்பத்தினரின் பிறந்தநாள் காலையில் நினைவூட்டும்')),
+                value: n.birthdays,
+                onChanged: (v) => set(birthdays: v),
               ),
             ]);
           },

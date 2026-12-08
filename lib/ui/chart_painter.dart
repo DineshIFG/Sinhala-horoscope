@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../engine/horoscope.dart';
 import '../i18n/lang.dart';
+import 'look.dart';
 
 /// Kendaraya: square with both diagonals and an inner diamond, house 1
 /// (lagnaya) in the top diamond.
@@ -21,10 +22,78 @@ class KendarayaChart extends StatelessWidget {
     return AspectRatio(
       aspectRatio: 1,
       child: CustomPaint(
-        painter: _ChartPainter(horoscope, clockwise, scheme),
+        painter: AppLook.instance.southChart
+            ? _SouthPainter(horoscope, scheme, tr('රාශි', 'Rasi', 'ராசி'))
+            : _ChartPainter(horoscope, clockwise, scheme),
       ),
     );
   }
+}
+
+/// South Indian chart: a 4x4 square, every rashi in a fixed box (Meena top
+/// left, Mesha next to it, going clockwise), the lagna box marked with a
+/// slanting line. Used by Tamil and Malayali readers.
+class _SouthPainter extends CustomPainter {
+  _SouthPainter(this.h, this.scheme, this.centre);
+  final Horoscope h;
+  final ColorScheme scheme;
+  final String centre;
+
+  /// (column, row) of each rashi, 0 Mesha .. 11 Meena.
+  static const List<(int, int)> cells = [
+    (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (0, 3), (0, 2), (0, 1), (0, 0),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width, c = s / 4;
+    final line = Paint()
+      ..color = scheme.primary.withValues(alpha: 0.75)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    canvas.drawRect(Offset.zero & size,
+        Paint()..color = Color.alphaBlend(const Color(0xFFD4A537).withValues(alpha: 0.06), scheme.surface));
+    for (var r = 0; r < 12; r++) {
+      final (col, row) = cells[r];
+      final rect = Rect.fromLTWH(col * c, row * c, c, c);
+      if (r == h.lagnaRashi) {
+        canvas.drawRect(rect, Paint()..color = const Color(0xFFD4A537).withValues(alpha: 0.18));
+        canvas.drawLine(rect.topLeft + Offset(c * 0.28, 0), rect.topLeft + Offset(0, c * 0.28), line);
+      }
+      canvas.drawRect(rect, line);
+      final grahas = h.inRashi(r);
+      final tp = TextPainter(
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+        text: TextSpan(children: [
+          TextSpan(
+            text: rashiL[r],
+            style: TextStyle(fontFamily: 'NotoSansSinhala', fontSize: s * 0.026, color: scheme.primary.withValues(alpha: 0.7)),
+          ),
+          if (r == h.lagnaRashi)
+            TextSpan(
+              text: '\n${tr('ලග්නය', 'Lagna', 'லக்னம்')}',
+              style: TextStyle(fontFamily: 'NotoSansSinhala', fontSize: s * 0.03, color: scheme.primary, fontWeight: FontWeight.w700),
+            ),
+          for (final g in grahas)
+            TextSpan(
+              text: '\n${g.graha.shortLoc}${g.vakri ? tr('(ව)', '(R)', '(வ)') : ''}',
+              style: TextStyle(fontFamily: 'NotoSansSinhala', fontSize: s * 0.038, color: scheme.onSurface, fontWeight: FontWeight.w600),
+            ),
+        ]),
+      )..layout(maxWidth: c - 4);
+      final dy = (rect.center.dy - tp.height / 2).clamp(rect.top + 2, rect.bottom - tp.height);
+      tp.paint(canvas, Offset(rect.center.dx - tp.width / 2, dy.toDouble()));
+    }
+    final tp = TextPainter(
+      text: TextSpan(text: centre, style: TextStyle(fontFamily: 'NotoSansSinhala', fontSize: s * 0.05, color: scheme.primary, fontWeight: FontWeight.w700)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(s / 2 - tp.width / 2, s / 2 - tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _SouthPainter old) => old.h != h;
 }
 
 class _ChartPainter extends CustomPainter {

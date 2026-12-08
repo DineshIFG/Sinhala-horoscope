@@ -10,9 +10,12 @@ import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
 import '../palapala/apala.dart';
 import '../palapala/name_letters.dart';
+import '../palapala/remedies.dart';
 import '../palapala/year_ahead.dart';
+import 'remedy_widgets.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
+import '../i18n/plain.dart';
 
 /// Same birth details give the same key, so an unlock stays with the person.
 String horoscopeKey(Horoscope h) {
@@ -99,7 +102,7 @@ class _YearAheadTabState extends State<YearAheadTab> {
         return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           _ApalaCard(periods: _apala, now: widget.from ?? DateTime.now().toUtc()),
           const SizedBox(height: 8),
-          Text(tr('ඊළඟ මාස 12 (ශනි, ගුරු, රාහු, කුජ, රවි ගෝචරය සහ දශාව අනුව)', 'Next 12 months (from the transits of Saturn, Jupiter, Rahu, Mars, Sun and the dasha)', 'அடுத்த 12 மாதங்கள் (சனி, குரு, ராகு, செவ்வாய், சூரியன் கோசாரம் மற்றும் தசை அடிப்படையில்)'), style: small),
+          Text(tr('ඊළඟ මාස 12 (ග්‍රහයන් දැන් අහසේ ගමන් කරන තැන් හා ඔබේ දශාව අනුව)', 'Next 12 months (from the transits of Saturn, Jupiter, Rahu, Mars, Sun and the dasha)', 'அடுத்த 12 மாதங்கள் (சனி, குரு, ராகு, செவ்வாய், சூரியன் கோசாரம் மற்றும் தசை அடிப்படையில்)'), style: small),
           const SizedBox(height: 8),
           _MonthCard(month: y.months.first),
           if (full) ...[
@@ -129,7 +132,7 @@ class _YearAheadTabState extends State<YearAheadTab> {
                   key: key, cost: CoinRules.yearAheadCost, what: tr('ඊළඟ මාස 12 පලාපල', 'Next 12 months forecast', 'அடுத்த 12 மாத பலன்கள்')),
             ),
           const SizedBox(height: 8),
-          Text(tr('මෙය පොදු ගෝචර නීති අනුව කළ පරිගණක ගණනයකි.', 'This is a computer calculation using common transit rules.', 'இது பொதுவான கோசார விதிகளின்படி கணினி கணக்கீடு.'), style: small),
+          Text(tr('මෙය පොදු ජ්‍යොතිෂ නීති අනුව කළ පරිගණක ගණනයකි.', 'This is a computer calculation using common transit rules.', 'இது பொதுவான கோசார விதிகளின்படி கணினி கணக்கீடு.'), style: small),
         ]);
       },
     );
@@ -155,7 +158,10 @@ class _ApalaCard extends StatelessWidget {
           subtitle: Text('${p.activeAt(now) ? tr('දැනට', 'Now', 'தற்போது') : _ymd(p.start)}  →  ${_ymd(p.end)}'),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: [Text(p.advice, style: const TextStyle(height: 1.5))],
+          children: [
+            Text(p.advice, style: const TextStyle(height: 1.5)),
+            if (p.graha != null) RemedyBox(remedy: grahaRemedy(p.graha!)),
+          ],
         );
     return Card(
       key: const Key('apala'),
@@ -164,7 +170,7 @@ class _ApalaCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text(tr('අපල කාල (ඊළඟ අවුරුදු 3)', 'Difficult periods (next 3 years)', 'கஷ்ட காலங்கள் (அடுத்த 3 ஆண்டுகள்)'),
+            child: TermLabel(tr('අපල කාල (ඊළඟ අවුරුදු 3)', 'Difficult periods (next 3 years)', 'கஷ்ட காலங்கள் (அடுத்த 3 ஆண்டுகள்)'), 'apala',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ),
           if (active.isEmpty)

@@ -45,6 +45,25 @@ void main() {
     expect(w.balance, CoinRules.welcomeBonus + 2 * CoinRules.dailyBonus);
   });
 
+  test('7 days in a row gives the streak bonus; a missed day starts again', () async {
+    await _fresh();
+    final w = CoinWallet.instance;
+    var expected = CoinRules.welcomeBonus;
+    for (var d = 0; d < CoinRules.streakDays; d++) {
+      w.resetForTest();
+      await w.load(now: DateTime(2026, 12, 1 + d, 9));
+      expected += CoinRules.dailyBonus;
+      expect(w.streak, d + 1);
+    }
+    expected += CoinRules.streakBonus;
+    expect(w.lastStreakBonus, CoinRules.streakBonus);
+    expect(w.balance, expected);
+    w.resetForTest();
+    await w.load(now: DateTime(2026, 12, 10, 9)); // skipped the 8th
+    expect(w.streak, 1);
+    expect(w.lastStreakBonus, 0);
+  });
+
   test('rewarded ads pay up to the daily cap', () async {
     await _fresh();
     final w = CoinWallet.instance;
