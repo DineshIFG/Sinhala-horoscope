@@ -10,6 +10,8 @@ import 'notify/notify_service.dart';
 import 'notify/reschedule.dart';
 import 'ui/app_scope.dart';
 import 'ui/home_screen.dart';
+import 'ui/look.dart';
+import 'share/referral.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -20,11 +22,15 @@ Future<void> main() async {
   await store.load();
   await CoinWallet.instance.load();
   await LangController.instance.load();
+  await AppLook.instance.load();
+  await Referral.instance.load();
   AdService.instance.init(); // not awaited: the app opens at once
   await NotifyService.instance.init();
   runApp(HadahanaApp(store: store));
   // Plan the next week of notifications after the first frame.
   Future.delayed(const Duration(seconds: 2), () => rescheduleNotifications(store));
+  watchProfilesForNotifications(store);
+  Referral.instance.checkInstall(); // friend bonus, once per install
 }
 
 class HadahanaApp extends StatelessWidget {
@@ -37,7 +43,7 @@ class HadahanaApp extends StatelessWidget {
     return AppScope(
       store: store,
       child: ListenableBuilder(
-        listenable: LangController.instance,
+        listenable: Listenable.merge([LangController.instance, AppLook.instance]),
         builder: (context, _) => MaterialApp(
         key: ValueKey(LangController.instance.lang), // rebuild every screen on a language change
         title: 'LagnaChat',

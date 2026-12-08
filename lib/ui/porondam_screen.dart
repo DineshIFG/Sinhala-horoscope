@@ -11,6 +11,10 @@ import 'app_scope.dart';
 import 'home_screen.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
+import '../i18n/plain.dart';
+import '../palapala/remedies.dart';
+import 'remedy_widgets.dart';
+import '../share/share_card.dart';
 
 /// Pick a bride and a groom from the saved profiles and match them.
 class PorondamScreen extends StatefulWidget {
@@ -167,7 +171,7 @@ class PorondamResultScreen extends StatelessWidget {
               Expanded(child: _Who(name: groom.name, nak: nakathL[hg.janmaNakath], rashi: rashiL[hg.of(Graha.chandra).rashi])),
             ]),
             const SizedBox(height: 18),
-            Text(verdict, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+            Text(verdict, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _Score(value: '${r.majorOk}/10', label: tr('දස පොරොන්දම්', '10 main porondam', '10 முக்கிய பொருத்தங்கள்')),
@@ -193,6 +197,29 @@ class PorondamResultScreen extends StatelessWidget {
               ]),
             ),
           ),
+        for (final i in r.criticalFails) RemedyBox(remedy: porondamRemedy(i.key)),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            key: const Key('share_porondam'),
+            icon: const Icon(Icons.share, size: 18),
+            label: Text(tr('Share කරන්න', 'Share', 'பகிர்')),
+            onPressed: () => shareCard(
+              context,
+              ShareCard(
+                kicker: tr('පොරොන්දම්', 'Porondam', 'பொருத்தம்'),
+                title: '${bride.name} ♥ ${groom.name}',
+                body: verdict,
+                lines: [
+                  tr('දස පොරොන්දම්: ${r.majorOk}/10', '10 main porondam: ${r.majorOk}/10', '10 பொருத்தங்கள்: ${r.majorOk}/10'),
+                  tr('ගැළපෙන පොරොන්දම්: ${r.score}/${r.items.length}', 'Porondam that agree: ${r.score}/${r.items.length}', 'பொருந்தியவை: ${r.score}/${r.items.length}'),
+                ],
+              ),
+              fileName: 'porondam.png',
+              text: tr('අපේ පොරොන්දම් බැලුවා.', 'We checked our porondam.', 'எங்கள் பொருத்தம் பார்த்தோம்.'),
+            ),
+          ),
+        ),
         const SizedBox(height: 8),
         _SectionTitle(tr('දස පොරොන්දම්', '10 main porondam', '10 முக்கிய பொருத்தங்கள்')),
         for (final i in r.major) _ItemTile(item: i, showDetail: full),
@@ -262,7 +289,7 @@ class _NavamshaTile extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('නවාංශ ගැලපීම (අමතර තොරතුරක්, 20ට ගණන් නොකෙරේ)', 'Navamsha check (extra information, not counted in the 20)', 'நவாம்ச பொருத்தம் (கூடுதல் தகவல், 20-ல் கணக்கிடப்படாது)'),
+              TermLabel(tr('නවාංශ ගැලපීම (අමතර තොරතුරක්, 20ට ගණන් නොකෙරේ)', 'Navamsha check (extra information, not counted in the 20)', 'நவாம்ச பொருத்தம் (கூடுதல் தகவல், 20-ல் கணக்கிடப்படாது)'), 'navamsha',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               for (final l in m.lines)
@@ -292,7 +319,7 @@ class _Score extends StatelessWidget {
   final String value, label;
   @override
   Widget build(BuildContext context) => Column(children: [
-        Text(value, style: const TextStyle(color: brandGold, fontSize: 26, fontWeight: FontWeight.w700)),
+        Text(value, style: const TextStyle(color: brandGold, fontSize: 22, fontWeight: FontWeight.w700)),
         Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12)),
       ]);
 }

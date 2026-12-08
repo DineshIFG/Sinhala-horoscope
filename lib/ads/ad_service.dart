@@ -1,8 +1,10 @@
 /// All ad code lives here, so ads can be switched off or replaced by a
 /// "Remove ads" purchase later without touching the screens.
 ///
-/// The IDs below are Google's public TEST ids. Replace them with your own
-/// AdMob ids only for the Play Store release build.
+/// The IDs below are Google's public TEST ids (Android and iOS have
+/// different ones). Replace them with your own AdMob ids only for the
+/// Play Store / App Store release build. The AdMob *app* id is in
+/// AndroidManifest.xml (Android) and ios/Runner/Info.plist (iOS).
 library;
 
 import 'dart:async';
@@ -13,9 +15,21 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AdIds {
-  static const banner = 'ca-app-pub-3940256099942544/6300978111'; // TEST
-  static const interstitial = 'ca-app-pub-3940256099942544/1033173712'; // TEST
-  static const rewarded = 'ca-app-pub-3940256099942544/5224354917'; // TEST
+  static bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  // Android
+  static const androidBanner = 'ca-app-pub-3940256099942544/6300978111'; // TEST
+  static const androidInterstitial = 'ca-app-pub-3940256099942544/1033173712'; // TEST
+  static const androidRewarded = 'ca-app-pub-3940256099942544/5224354917'; // TEST
+
+  // iOS
+  static const iosBanner = 'ca-app-pub-3940256099942544/2934735716'; // TEST
+  static const iosInterstitial = 'ca-app-pub-3940256099942544/4411468910'; // TEST
+  static const iosRewarded = 'ca-app-pub-3940256099942544/1712485313'; // TEST
+
+  static String get banner => _ios ? iosBanner : androidBanner;
+  static String get interstitial => _ios ? iosInterstitial : androidInterstitial;
+  static String get rewarded => _ios ? iosRewarded : androidRewarded;
 }
 
 /// Max full-screen ads per day.
@@ -121,17 +135,30 @@ class AdService {
     );
   }
 
+  /// A full-screen (short, skippable) ad is loaded.
+  bool get interstitialReady => _ready && _interstitial != null;
+
   /// Shows a full-screen ad if one is loaded and today's cap is not hit.
   /// Always completes (after the ad is closed, or at once).
   Future<void> maybeShowInterstitial() async {
-    final ad = _interstitial;
-    if (!_ready || ad == null) return;
+    if (!interstitialReady) return;
     final prefs = await SharedPreferences.getInstance();
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final key = 'ads_shown_$today';
     final shown = prefs.getInt(key) ?? 0;
     if (shown >= interstitialDailyCap) return;
     await prefs.setInt(key, shown + 1);
+    await showInterstitialNow();
+  }
+
+  /// Shows the full-screen ad now (the user chose it, so no daily cap).
+  /// True if an ad was shown.
+  Future<bool> showInterstitialNow() async {
+    final ad = _interstitial;
+    if (!_ready || ad == null) {
+      _loadInterstitial();
+      return false;
+    }
     _interstitial = null;
     final closed = Completer<void>();
     ad.fullScreenContentCallback = FullScreenContentCallback(
@@ -148,6 +175,7 @@ class AdService {
     );
     await ad.show();
     await closed.future.timeout(const Duration(minutes: 2), onTimeout: () {});
+    return true;
   }
 }
 

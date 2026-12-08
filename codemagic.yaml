@@ -1,0 +1,69 @@
+# Codemagic: builds the iPhone app on a cloud Mac and sends it to
+# TestFlight / App Store Connect. No Mac needed.
+# Setup steps: docs/ios/IOS_BUILD.md (section "Mac nathuwa: Codemagic").
+workflows:
+  # Unsigned .ipa for testing on your own iPhone with Sideloadly (free
+  # Apple ID). No Apple Developer account and no App Store key needed.
+  # Download LagnaChat-unsigned.ipa from the build's Artifacts.
+  ios-sideload:
+    name: iOS unsigned ipa (Sideloadly test)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: stable
+      xcode: latest
+    scripts:
+      - name: Get packages
+        script: |
+          # iOS plugins come in through Swift Package Manager (no Podfile).
+          flutter config --enable-swift-package-manager
+          flutter pub get
+      - name: Build without signing
+        script: flutter build ios --release --no-codesign
+      - name: Pack ipa
+        script: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr LagnaChat-unsigned.ipa Payload
+    artifacts:
+      - LagnaChat-unsigned.ipa
+
+  ios-release:
+    name: iOS release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      # The name you gave the App Store Connect API key in
+      # Codemagic > Team settings > Integrations > Developer Portal.
+      app_store_connect: hadahana-asc
+    environment:
+      flutter: stable
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: lk.hadahana.hadahana
+      vars:
+        # The app's Apple ID: App Store Connect > the app > App Information
+        # > "Apple ID" (a number like 6739012345).
+        APP_STORE_APPLE_ID: "0000000000"
+    scripts:
+      - name: Get packages
+        script: |
+          # iOS plugins come in through Swift Package Manager (no Podfile).
+          flutter config --enable-swift-package-manager
+          flutter pub get
+      - name: Use signing profiles
+        script: xcode-project use-profiles
+      - name: Build ipa
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          flutter build ipa --release \
+            --build-number=$((LATEST + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false

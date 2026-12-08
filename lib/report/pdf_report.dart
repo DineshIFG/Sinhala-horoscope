@@ -179,7 +179,7 @@ List<Widget> reportBlocks(Horoscope h, List<PalapalaSection> sections, DateTime 
     ],
     const SizedBox(height: 10),
     // Maha dasha list.
-    _SectionTitle('විංශෝත්තරී මහ දශා'),
+    PdfSectionTitle('විංශෝත්තරී මහ දශා'),
     Wrap(spacing: 6, runSpacing: 6, children: [
       for (final m in h.dasha)
         Container(
@@ -208,7 +208,7 @@ List<Widget> reportBlocks(Horoscope h, List<PalapalaSection> sections, DateTime 
     blocks.add(Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _SectionTitle(s.stars == null
+        PdfSectionTitle(s.stars == null
             ? s.title
             : '${s.title}  (තක්සේරුව 5න් ${s.stars})'),
         if (s.intro != null)
@@ -238,8 +238,9 @@ List<Widget> reportBlocks(Horoscope h, List<PalapalaSection> sections, DateTime 
   return blocks;
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+/// Section heading used in the PDFs.
+class PdfSectionTitle extends StatelessWidget {
+  const PdfSectionTitle(this.text, {super.key});
   final String text;
   @override
   Widget build(BuildContext context) => Container(
@@ -261,11 +262,16 @@ Future<Uint8List> buildPalapalaPdf(Horoscope h, {DateTime? now}) async {
     transits = currentPositions(SwephEphemeris(), t);
   } catch (_) {}
   final sections = buildPalapala(h, now: t, transits: transits);
+  return blocksToPdf(reportBlocks(h, sections, t), title: 'LagnaChat - ${h.input.name}');
+}
+
+/// Draws each block and places them on A4 pages.
+Future<Uint8List> blocksToPdf(List<Widget> blocks, {required String title}) async {
   final images = <pw.MemoryImage>[];
-  for (final b in reportBlocks(h, sections, t)) {
+  for (final b in blocks) {
     images.add(pw.MemoryImage(await renderWidgetToPng(b)));
   }
-  final doc = pw.Document(title: 'LagnaChat - ${h.input.name}', creator: 'LagnaChat app');
+  final doc = pw.Document(title: title, creator: 'LagnaChat app');
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(36),
