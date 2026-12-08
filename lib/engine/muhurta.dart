@@ -14,15 +14,19 @@ import 'horoscope.dart';
 import 'panchanga.dart';
 
 enum MuhurtaEvent {
-  vivaha('මංගල උත්සවය', {3, 4, 9, 11, 12, 14, 16, 18, 20, 25, 26}, {1, 3, 4, 5}),
-  griha('නව නිවසට යාම', {3, 4, 11, 13, 16, 20, 22, 23, 25, 26}, {1, 3, 4, 5}),
-  wahana('වාහනයක් ගැනීම', {0, 3, 4, 6, 7, 12, 13, 14, 16, 21, 22, 23, 26}, {1, 3, 4, 5}),
-  wyaparaya('ව්‍යාපාරයක් ඇරඹීම', {0, 3, 4, 7, 11, 12, 13, 16, 20, 21, 25, 26}, {3, 4, 5}),
-  gaman('දුර ගමනක්', {0, 4, 6, 7, 12, 16, 21, 22, 26}, {1, 3, 4, 5}),
-  akuru('අකුරු කියවීම / අධ්‍යාපනය', {0, 4, 6, 7, 12, 13, 14, 21, 22, 23, 26}, {3, 4, 5});
+  vivaha('මංගල උත්සවය', 'Wedding', 'திருமணம்', {3, 4, 9, 11, 12, 14, 16, 18, 20, 25, 26}, {1, 3, 4, 5}),
+  griha('නව නිවසට යාම', 'Moving into a new house', 'புது வீடு குடிபுகல்', {3, 4, 11, 13, 16, 20, 22, 23, 25, 26}, {1, 3, 4, 5}),
+  wahana('වාහනයක් ගැනීම', 'Buying a vehicle', 'வாகனம் வாங்குதல்', {0, 3, 4, 6, 7, 12, 13, 14, 16, 21, 22, 23, 26}, {1, 3, 4, 5}),
+  wyaparaya('ව්‍යාපාරයක් / කඩයක් ඇරඹීම', 'Starting a business / shop', 'வியாபாரம் / கடை தொடக்கம்', {0, 3, 4, 7, 11, 12, 13, 16, 20, 21, 25, 26}, {3, 4, 5}),
+  rakiyawa('අලුත් රැකියාවකට යාම', 'Starting a new job', 'புதிய வேலையில் சேருதல்', {0, 3, 4, 6, 7, 12, 13, 16, 21, 22, 26}, {1, 3, 4, 5}),
+  gaman('දුර ගමනක්', 'A long journey', 'நீண்ட பயணம்', {0, 4, 6, 7, 12, 16, 21, 22, 26}, {1, 3, 4, 5}),
+  namaTabima('බබාට නම තැබීම', 'Naming the baby', 'குழந்தைக்குப் பெயர் சூட்டல்', {0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 23, 25, 26}, {1, 3, 4, 5}),
+  bathKaweema('බබාට පළමු බත් කැවීම', 'Baby\'s first rice', 'குழந்தைக்கு முதல் சோறு', {0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 23, 25, 26}, {1, 3, 4, 5}),
+  kesKapeema('බබාගේ පළමු කෙස් කැපීම', 'Baby\'s first haircut', 'குழந்தைக்கு முதல் முடி இறக்கல்', {0, 4, 6, 7, 12, 13, 14, 21, 22, 23, 26}, {1, 3, 4, 5}),
+  akuru('අකුරු කියවීම / අධ්‍යාපනය', 'First letters / studies', 'அட்சராப்யாசம் / கல்வி', {0, 4, 6, 7, 12, 13, 14, 21, 22, 23, 26}, {3, 4, 5});
 
-  const MuhurtaEvent(this.si, this.nakath, this.weekdays);
-  final String si;
+  const MuhurtaEvent(this.si, this.en, this.ta, this.nakath, this.weekdays);
+  final String si, en, ta;
 
   /// Good nakath (0 Aswida .. 26 Revathi).
   final Set<int> nakath;
@@ -93,7 +97,7 @@ List<MuhurtaWindow> findMuhurta(
       final reasons = <String>[
         '${nakathSi[nak]} නැකත',
         tithiName(tithi),
-        '${hora.lord.si} හෝරාව',
+        '${hora.lord.si} හෝරාව (හොඳ වෙලාවක්)',
       ];
       var ok = true;
       for (final h in people) {
@@ -106,7 +110,7 @@ List<MuhurtaWindow> findMuhurta(
         score += 1;
       }
       if (!ok) continue;
-      if (people.isNotEmpty) reasons.add('තාරා බලය හා චන්ද්‍ර බලය හොඳයි');
+      if (people.isNotEmpty) reasons.add('උපන් නැකතට හා රාශියට ගැළපෙන දවසක්');
       if (tithi < 15) score += 1; // pura paksha (waxing moon)
       if (hora.lord == Graha.guru || hora.lord == Graha.shukra) score += 1;
       out.add(MuhurtaWindow(day: day, span: hora.span, score: score, reasons: reasons, nakath: nak, tithi: tithi));

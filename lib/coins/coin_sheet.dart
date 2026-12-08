@@ -17,6 +17,10 @@ class RewardSource {
   bool get ready => AdService.instance.rewardedReady;
   void load() => AdService.instance.loadRewarded();
   Future<bool> show() => AdService.instance.showRewarded();
+
+  /// Short full-screen ad (skippable after about 5 seconds).
+  bool get shortReady => AdService.instance.interstitialReady;
+  Future<bool> showShort() => AdService.instance.showInterstitialNow();
 }
 
 RewardSource rewardSource = const RewardSource();
@@ -71,6 +75,39 @@ Widget _rulesText(BuildContext context) => Text(
       style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
     );
 
+/// Seven dots: days opened in a row towards the streak bonus.
+class _StreakRow extends StatelessWidget {
+  const _StreakRow({required this.wallet});
+  final CoinWallet wallet;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = wallet.streak == 0 ? 0 : (wallet.streak - 1) % CoinRules.streakDays + 1;
+    final left = CoinRules.streakDays - done;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(key: const Key('streak_row'), children: [
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        for (var i = 0; i < CoinRules.streakDays; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Icon(i < done ? Icons.local_fire_department : Icons.circle_outlined,
+                size: 22, color: i < done ? Colors.deepOrange : scheme.outlineVariant),
+          ),
+      ]),
+      const SizedBox(height: 4),
+      Text(
+        left == 0
+            ? tr('දවස් ${CoinRules.streakDays}ම app එක open කළා! කාසි ${CoinRules.streakBonus} ක් ලැබුණා.', 'You opened the app ${CoinRules.streakDays} days in a row! You got ${CoinRules.streakBonus} coins.',
+                'தொடர்ந்து ${CoinRules.streakDays} நாட்கள் திறந்தீர்கள்! ${CoinRules.streakBonus} நாணயங்கள் கிடைத்தன.')
+            : tr('තව දවස් $left ක් දිගටම open කළොත් කාසි ${CoinRules.streakBonus} ක් අමතරව.', 'Open the app $left more days in a row for ${CoinRules.streakBonus} extra coins.',
+                'இன்னும் $left நாட்கள் தொடர்ந்து திறந்தால் ${CoinRules.streakBonus} கூடுதல் நாணயங்கள்.'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ]);
+  }
+}
+
 /// Balance + "watch an ad" button.
 Future<void> showCoinSheet(BuildContext context) => showModalBottomSheet<void>(
       context: context,
@@ -85,6 +122,8 @@ Future<void> showCoinSheet(BuildContext context) => showModalBottomSheet<void>(
                 style: Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             _rulesText(sheetContext),
+            const SizedBox(height: 12),
+            _StreakRow(wallet: CoinWallet.instance),
             const SizedBox(height: 16),
             if (rewardSource.supported)
               FilledButton.icon(
@@ -160,6 +199,72 @@ Future<bool> ensureUnlocked(
               ),
             const SizedBox(height: 8),
             _rulesText(sheetContext),
+          ]),
+        );
+      },
+    ),
+  );
+  return ok ?? false;
+}
+
+/// Called before a chart opens. The first [CoinRules.freeViewsPerDay]
+/// charts a day are free; after that the user pays [CoinRules.viewCost]
+/// coins or watches one short ad. Returns true when the chart may open.
+Future<bool> ensureChartView(BuildContext context, String id, {String name = ''}) async {
+  final wallet = CoinWallet.instance;
+  if (!rewardSource.supported) return true; // no ads on this device
+  if (await wallet.takeFreeView(id)) return true;
+  if (!context.mounted) return false;
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => ListenableBuilder(
+      listenable: wallet,
+      builder: (sheetContext, _) {
+        final enough = wallet.balance >= CoinRules.viewCost;
+        Future<void> pass() async {
+          await wallet.markViewed(id);
+          if (sheetContext.mounted) Navigator.of(sheetContext).pop(true);
+        }
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(
+              tr('අද නොමිලේ කේන්දර ${CoinRules.freeViewsPerDay} බලලා ඉවරයි', 'Today\'s ${CoinRules.freeViewsPerDay} free charts are used', 'இன்றைய ${CoinRules.freeViewsPerDay} இலவச ஜாதகங்கள் முடிந்தன'),
+              textAlign: TextAlign.center,
+              style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              tr('${name.isEmpty ? 'මේ' : '"$name" ගේ'} කේන්දරය බලන්න කාසි ${CoinRules.viewCost} ක් දෙන්න, නැත්නම් තත්පර කීපයක ad එකක් බලන්න. අද දවස පුරාම ආයෙ ගෙවන්න ඕනෑ නැහැ.',
+                  'To open ${name.isEmpty ? 'this chart' : '"$name"'}, spend ${CoinRules.viewCost} coins or watch a short ad. It stays open for the rest of today.',
+                  '${name.isEmpty ? 'இந்த ஜாதகத்தை' : '"$name" ஜாதகத்தை'} பார்க்க ${CoinRules.viewCost} நாணயங்கள் அல்லது ஒரு சிறிய விளம்பரம்.'),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const Key('view_short_ad'),
+              onPressed: () async {
+                // No ad loaded: don't block the user.
+                if (rewardSource.shortReady) await rewardSource.showShort();
+                await pass();
+              },
+              icon: const Icon(Icons.play_circle_outline),
+              label: Text(tr('කෙටි ad එකක් බලන්න', 'Watch a short ad', 'சிறிய விளம்பரம் பார்')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('view_coins'),
+              onPressed: enough
+                  ? () async {
+                      if (await wallet.spend(CoinRules.viewCost)) await pass();
+                    }
+                  : null,
+              icon: const Icon(Icons.monetization_on_outlined),
+              label: Text(tr('කාසි ${CoinRules.viewCost} දෙන්න (ඔබ ළඟ ${wallet.balance})', 'Pay ${CoinRules.viewCost} coins (you have ${wallet.balance})', '${CoinRules.viewCost} நாணயங்கள் (உங்களிடம் ${wallet.balance})')),
+            ),
           ]),
         );
       },

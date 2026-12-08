@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hadahana/data/profile_store.dart';
 import 'package:hadahana/engine/constants.dart';
 import 'package:hadahana/i18n/lang.dart';
+import 'package:hadahana/notify/notify_plan.dart';
+import 'package:hadahana/palapala/daily.dart';
+import 'package:hadahana/palapala/remedies.dart';
 import 'package:hadahana/ui/app_scope.dart';
 import 'package:hadahana/ui/today_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,6 +31,21 @@ void main() {
     expect(Graha.guru.loc, 'ගුරු');
   });
 
+  test('daily palapala, remedies and notifications follow the language', () {
+    LangController.instance.setForTest(Lang.ta);
+    final r = dailyForLagna(0, 0);
+    expect(r.text, moonHouseTextTa[0]);
+    expect(r.colour, 'சிவப்பு');
+    expect(grahaRemedy(Graha.shani).day, 'சனி');
+    final n = planNotifications(now: DateTime(2026, 12, 7, 5), pos: fakePos, events: false);
+    expect(n.first.title, 'இன்றைய பஞ்சாங்கம்');
+    LangController.instance.setForTest(Lang.en);
+    expect(dailyForLagna(0, 0).text, moonHouseTextEn[0]);
+    expect(grahaRemedy(Graha.shani).title, 'Remedies for Saturn');
+    LangController.instance.setForTest(Lang.si);
+    expect(dailyForLagna(0, 0).text, moonHouseText[0].$2);
+  });
+
   testWidgets('today screen in English', (tester) async {
     SharedPreferences.setMockInitialValues({});
     LangController.instance.setForTest(Lang.en);
@@ -39,6 +57,6 @@ void main() {
     ));
     expect(find.text('2026 December 7'), findsOneWidget);
     expect(find.text('Monday'), findsOneWidget);
-    expect(find.text('Rahu kalam'), findsOneWidget);
+    expect(find.textContaining('Rahu kalam', findRichText: true), findsWidgets);
   });
 }

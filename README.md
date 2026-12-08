@@ -52,6 +52,15 @@ flutter run -d chrome  # web
 On web you can open a chart directly from the URL:
 `?name=Nimal&d=1990-05-15&t=10:30&p=Colombo` (`t=x` = birth time unknown).
 
+## iPhone (iOS)
+
+The iOS project is ready (bundle id `lk.hadahana.hadahana`, iPhone only, iOS 15+,
+Swift Package Manager, AdMob TEST ids for iOS, notification / ATT / photo strings in
+`ios/Runner/Info.plist`). Building needs a Mac or Codemagic (`codemagic.yaml`).
+Steps, App Store privacy answers and the release checklist: `docs/ios/IOS_BUILD.md`.
+App Store text: `docs/ios/APP_STORE_LISTING.md`. Optional home screen widget:
+`docs/ios/TodayWidget.swift`.
+
 ## Tests
 
 ```bash

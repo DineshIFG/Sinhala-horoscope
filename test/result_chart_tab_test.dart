@@ -38,8 +38,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('lagna_sandhi')), findsOneWidget);
     expect(find.byKey(const Key('share_chart')), findsOneWidget);
-    expect(find.text('ඉෂ්ට කාලය'), findsOneWidget);
+    expect(find.textContaining('ඉෂ්ට කාලය', findRichText: true), findsOneWidget);
     expect(find.text('ශක වර්ෂ'), findsOneWidget);
-    expect(find.text('ශේෂ දශාව'), findsOneWidget);
+    expect(find.textContaining('උපනිද්දී ඉතිරි දශාව', findRichText: true), findsOneWidget);
   });
 }

@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../data/avurudu.dart';
 import '../data/profile.dart';
 import '../engine/constants.dart';
 import '../engine/ephemeris.dart';
@@ -11,10 +12,15 @@ import '../engine/horoscope.dart';
 import '../engine/panchanga.dart';
 import '../palapala/daily.dart';
 import 'app_scope.dart';
+import 'avurudu_screen.dart';
 import 'home_screen.dart';
 import 'muhurta_screen.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
+import '../i18n/plain.dart';
+import '../palapala/period.dart';
+import '../palapala/remedies.dart';
+import '../share/share_card.dart';
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, this.positionsAt, this.today, this.horoscopeFor});
@@ -58,6 +64,7 @@ class _TodayScreenState extends State<TodayScreen> {
       return Center(child: Text(tr('ලිත ගණනය කරන්න බැරි වුණා: $e', 'Could not calculate the almanac: $e', 'பஞ்சாங்கம் கணக்கிட முடியவில்லை: $e')));
     }
     final noon = _pos(DateTime.utc(_day.year, _day.month, _day.day, 6, 30));
+    final dayLabel = '${_day.year} ${monthL[_day.month - 1]} ${_day.day}';
     final moonRashi = rashiOf(noon[Graha.chandra]!);
     final moonNakath = nakathOf(noon[Graha.chandra]!);
     final profiles = AppScope.of(context).items;
@@ -85,6 +92,18 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
         ),
       _LithaCard(p: p),
+      if (currentAvurudu(_day) case final av?)
+        Card(
+          key: const Key('open_avurudu'),
+          color: brandGold.withValues(alpha: 0.18),
+          child: ListTile(
+            leading: const Icon(Icons.celebration_outlined),
+            title: Text(tr('${av.year} අලුත් අවුරුදු නැකත්', '${av.year} New Year nekath', '${av.year} புத்தாண்டு சுப நேரங்கள்'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(tr('උදාව ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'Dawns ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'பிறப்பு ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AvuruduScreen(year: av))),
+          ),
+        ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
         key: const Key('open_muhurta'),
@@ -92,7 +111,7 @@ class _TodayScreenState extends State<TodayScreen> {
           builder: (_) => MuhurtaScreen(positionsAt: widget.positionsAt, horoscopeFor: widget.horoscopeFor),
         )),
         icon: const Icon(Icons.event_available),
-        label: Text(tr('සුබ නැකත් සොයන්න (මංගල, නිවාස, වාහන ...)', 'Find auspicious times (wedding, house, vehicle ...)', 'சுப நேரம் தேடு (திருமணம், வீடு, வாகனம் ...)')),
+        label: Text(tr('සුබ නැකත් (මංගල, ව්‍යාපාර, බබා, නිවාස ...)', 'Auspicious times (wedding, business, baby, house ...)', 'சுப நேரம் (திருமணம், வியாபாரம், குழந்தை, வீடு ...)')),
       ),
       if (profile != null) ...[
         const SizedBox(height: 8),
@@ -100,15 +119,22 @@ class _TodayScreenState extends State<TodayScreen> {
           profile: profile,
           profiles: profiles,
           reading: dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath),
+          dayLabel: dayLabel,
           onPick: (id) => setState(() => _profileId = id),
+        ),
+        const SizedBox(height: 8),
+        _PeriodCard(
+          key: ValueKey('period_${profile.id}_$_day'),
+          name: profile.name,
+          outlook: (n) => periodOutlook((widget.horoscopeFor ?? horoscopeOf)(profile), _day, n, _pos),
         ),
       ],
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
-        child: Text(tr('ලග්න පලාපල', 'Lagna forecasts', 'லக்ன பலன்கள்'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        child: Text(tr('ලග්නය අනුව අද පලාපල', 'Today by lagna', 'லக்னப்படி இன்றைய பலன்'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       ),
-      Text(tr('චන්ද්‍රයා අද ${rashiL[moonRashi]} රාශියේ (${nakathL[moonNakath]} නැකත).', 'Today the Moon is in ${rashiL[moonRashi]} (${nakathL[moonNakath]} nakshatra).', 'இன்று சந்திரன் ${rashiL[moonRashi]} ராசியில் (${nakathL[moonNakath]} நட்சத்திரம்).'), style: theme.textTheme.bodySmall),
-      for (final r in dailyAll(moonRashi)) _LagnaTile(r: r),
+      Text(tr('ඔබේ ලග්නය ඔබන්න. ලග්නය දන්නේ නැත්නම් "හඳහන්" එකෙන් ඔබේ හඳහන හදන්න, එතකොට ඔබටම වෙන්වූ පලාපල උඩින්ම පෙන්වනවා.', 'Tap your lagna. Don\'t know it? Make your chart under "Charts" and your own forecast shows at the top.', 'உங்கள் லக்னத்தைத் தொடவும். தெரியாவிட்டால் "ஜாதகங்கள்" பகுதியில் ஜாதகம் உருவாக்குங்கள்.'), style: theme.textTheme.bodySmall),
+      for (final r in dailyAll(moonRashi)) _LagnaTile(r: r, dayLabel: dayLabel),
     ]);
   }
 }
@@ -117,32 +143,86 @@ class _LithaCard extends StatelessWidget {
   const _LithaCard({required this.p});
   final Panchanga p;
 
+  /// The moon's phase in everyday words.
+  static String moonPhase(int tithi) {
+    if (tithi == 29) return tr('අමාවක (හඳ නොපෙනෙන දවස)', 'New moon', 'அமாவாசை');
+    if (tithi == 14) return tr('පසළොස්වක (පුර හඳ)', 'Full moon', 'பௌர்ணமி');
+    return tithi < 15
+        ? tr('හඳ වැඩෙන කාලය', 'Waxing moon', 'வளர்பிறை')
+        : tr('හඳ අඩු වෙන කාලය', 'Waning moon', 'தேய்பிறை');
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     String t(DateTime? utc) => utc == null ? '' : hm(p.place, utc);
-    Widget row(String k, String v) => Padding(
+    Widget row(String k, String v, [String? term]) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 110, child: Text(k, style: const TextStyle(fontWeight: FontWeight.w600))),
+            SizedBox(
+                width: 120,
+                child: term == null
+                    ? Text(k, style: const TextStyle(fontWeight: FontWeight.w600))
+                    : TermLabel(k, term, style: const TextStyle(fontWeight: FontWeight.w600))),
             Expanded(child: Text(v)),
           ]),
         );
-    final subha = p.horas.where((h) => h.subha).map((h) => '${t(h.span.start)}-${t(h.span.end)} (${h.lord.loc})');
+    final cautions = [
+      if (p.amavaka) tr('අමාවක දවසක්', 'new moon day', 'அமாவாசை'),
+      if (badYogas.contains(p.yoga)) tr('දවසේ යෝගය හොඳ නැහැ', 'the day\'s yoga is not good', 'யோகம் நல்லதல்ல'),
+      if (isVishti(p.karana)) tr('අසුබ කාලයක් (විෂ්ටි) තියෙනවා', 'there is an inauspicious period (Vishti)', 'விஷ்டி கரணம் உள்ளது'),
+    ];
+    final good = cautions.isEmpty;
+    final times = p.goodTimes.map((s) => '${t(s.start)} - ${t(s.end)}').join('\n');
     return Card(
       key: const Key('litha'),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('ලිත (${p.place.name})', 'Almanac (Colombo)', 'பஞ்சாங்கம் (கொழும்பு)'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          row(tr('සූර්යෝදය', 'Sunrise', 'சூரிய உதயம்'), tr('${t(p.sunrise)}   ·   අස්තය ${t(p.sunset)}', '${t(p.sunrise)}   ·   sunset ${t(p.sunset)}', '${t(p.sunrise)}   ·   அஸ்தமனம் ${t(p.sunset)}')),
-          row(tr('තිථිය', 'Tithi', 'திதி'), '${tithiName(p.tithi)}${p.tithiEnds != null ? tr('  (${t(p.tithiEnds)} දක්වා)', '  (until ${t(p.tithiEnds)})', '  (${t(p.tithiEnds)} வரை)') : ''}'),
-          row(tr('නැකත', 'Nakshatra', 'நட்சத்திரம்'), '${nakathL[p.nakath]}${p.nakathEnds != null ? tr('  (${t(p.nakathEnds)} දක්වා)', '  (until ${t(p.nakathEnds)})', '  (${t(p.nakathEnds)} வரை)') : ''}'),
-          row(tr('යෝගය', 'Yoga', 'யோகம்'), '${yogaSi[p.yoga]}${badYogas.contains(p.yoga) ? tr(' (අසුබ)', ' (inauspicious)', ' (அசுபம்)') : ''}'),
-          row(tr('කරණය', 'Karana', 'கரணம்'), '${karanaSi(p.karana)}${isVishti(p.karana) ? tr(' (අසුබ)', ' (inauspicious)', ' (அசுபம்)') : ''}'),
-          row(tr('රාහු කාලය', 'Rahu kalam', 'ராகு காலம்'), '${t(p.rahuKalaya.start)} - ${t(p.rahuKalaya.end)}'),
-          row(tr('සුබ හෝරා', 'Good horas', 'சுப ஹோரைகள்'), subha.join('\n')),
-          if (p.amavaka) row('', tr('අමාවක දවස: නව කටයුතු ආරම්භයට සුදුසු නැත.', 'New moon day: not good for starting new work.', 'அமாவாசை: புதிய காரியங்களைத் தொடங்க ஏற்றதல்ல.')),
+          Text(tr('අද දවස', 'Today', 'இன்று'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(tr('වෙලාවල් ${p.place.name} අනුව', 'Times for Colombo', 'கொழும்பு நேரம்'), style: theme.textTheme.bodySmall),
+          const SizedBox(height: 8),
+          Container(
+            key: const Key('day_verdict'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: (good ? goodColor(scheme) : averageColor(scheme)).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              [
+                if (p.poya != null) tr('අද ${p.poya} දිනයයි.', 'Today is ${p.poya}.', 'இன்று ${p.poya}.'),
+                good
+                    ? tr('අලුත් වැඩ පටන් ගන්න සාමාන්‍යයෙන් හොඳ දවසක්. රාහු කාලය විතරක් මඟ හරින්න.', 'A generally good day to start new work. Just avoid Rahu kalam.', 'புதிய வேலை தொடங்க பொதுவாக நல்ல நாள். ராகு காலத்தை மட்டும் தவிர்க்கவும்.')
+                    : tr('අලුත් වැඩ පටන් ගන්න හොඳ දවසක් නෙවෙයි: ${cautions.join(', ')}.', 'Not a good day to start new work: ${cautions.join(', ')}.', 'புதிய வேலைக்கு நல்ல நாள் அல்ல: ${cautions.join(', ')}.'),
+              ].join(' '),
+              style: TextStyle(fontWeight: FontWeight.w600, color: good ? goodColor(scheme) : averageColor(scheme)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          row(tr('ඉර පායන්නේ', 'Sunrise', 'சூரிய உதயம்'), t(p.sunrise)),
+          row(tr('ඉර බහින්නේ', 'Sunset', 'சூரிய அஸ்தமனம்'), t(p.sunset)),
+          row(tr('හඳ', 'Moon', 'சந்திரன்'), moonPhase(p.tithi), 'tithi'),
+          row(tr('අද නැකත', 'Nakshatra', 'நட்சத்திரம்'), '${nakathL[p.nakath]}${p.nakathEnds != null ? tr('  (${t(p.nakathEnds)} දක්වා)', '  (until ${t(p.nakathEnds)})', '  (${t(p.nakathEnds)} வரை)') : ''}', 'nakath'),
+          row(tr('රාහු කාලය', 'Rahu kalam', 'ராகு காலம்'), tr('${t(p.rahuKalaya.start)} - ${t(p.rahuKalaya.end)}\nමේ වෙලාවේ අලුත් වැඩ පටන් ගන්න එපා', '${t(p.rahuKalaya.start)} - ${t(p.rahuKalaya.end)}\nDon\'t start new work in this time', '${t(p.rahuKalaya.start)} - ${t(p.rahuKalaya.end)}\nபுதிய வேலை தொடங்க வேண்டாம்'), 'rahu'),
+          row(tr('හොඳ වෙලාවල්', 'Good times', 'நல்ல நேரம்'), times.isEmpty ? '—' : times),
+          Theme(
+            data: theme.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: const Key('litha_more'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 6),
+              title: Text(tr('ලිතේ වැඩි විස්තර (තිථිය, යෝගය, කරණය, හෝරා)', 'Almanac details (tithi, yoga, karana, horas)', 'பஞ்சாங்க விவரங்கள் (திதி, யோகம், கரணம், ஹோரை)'), style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+              children: [
+                row(tr('තිථිය', 'Tithi', 'திதி'), '${tithiName(p.tithi)}${p.tithiEnds != null ? tr('  (${t(p.tithiEnds)} දක්වා)', '  (until ${t(p.tithiEnds)})', '  (${t(p.tithiEnds)} வரை)') : ''}', 'tithi'),
+                row(tr('යෝගය', 'Yoga', 'யோகம்'), '${yogaSi[p.yoga]}${badYogas.contains(p.yoga) ? tr(' (අසුබ)', ' (inauspicious)', ' (அசுபம்)') : tr(' (හොඳයි)', ' (fine)', ' (நல்லது)')}', 'yoga'),
+                row(tr('කරණය', 'Karana', 'கரணம்'), '${karanaSi(p.karana)}${isVishti(p.karana) ? tr(' (අසුබ)', ' (inauspicious)', ' (அசுபம்)') : ''}', 'karana'),
+                row(tr('සුබ හෝරා', 'Good horas', 'சுப ஹோரைகள்'), p.horas.where((h) => h.subha).map((h) => '${t(h.span.start)}-${t(h.span.end)} (${h.lord.loc})').join('\n'), 'hora'),
+              ],
+            ),
+          ),
         ]),
       ),
     );
@@ -154,7 +234,8 @@ Widget _stars(int n) => Row(mainAxisSize: MainAxisSize.min, children: [
     ]);
 
 class _PersonalCard extends StatelessWidget {
-  const _PersonalCard({required this.profile, required this.profiles, required this.reading, required this.onPick});
+  const _PersonalCard({required this.profile, required this.profiles, required this.reading, required this.dayLabel, required this.onPick});
+  final String dayLabel;
   final Profile profile;
   final List<Profile> profiles;
   final DailyReading reading;
@@ -172,9 +253,29 @@ class _PersonalCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
-              child: Text(tr('${profile.name} ගේ අද', '${profile.name}\'s day', '${profile.name} - இன்று'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              child: Text(tr('${profile.name} ගේ අද', '${profile.name}\'s day', '${profile.name} - இன்று'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ),
             _stars(reading.stars),
+            IconButton(
+              key: const Key('share_day'),
+              tooltip: tr('Share කරන්න', 'Share', 'பகிர்'),
+              icon: const Icon(Icons.share, color: Colors.white, size: 20),
+              onPressed: () => shareCard(
+                context,
+                ShareCard(
+                  kicker: dayLabel,
+                  title: tr('${profile.name} ගේ අද', '${profile.name}\'s day', '${profile.name} - இன்று'),
+                  stars: reading.stars,
+                  body: reading.text,
+                  lines: [
+                    if (reading.taraText != null) reading.taraText!,
+                    tr('සුබ වර්ණය: ${reading.colour} · සුබ අංකය: ${reading.number}', 'Lucky colour: ${reading.colour} · number: ${reading.number}', 'அதிர்ஷ்ட நிறம்: ${reading.colour} · எண்: ${reading.number}'),
+                  ],
+                ),
+                fileName: 'ada-palapala.png',
+                text: tr('මගේ අද පලාපල', 'My forecast today', 'என் இன்றைய பலன்'),
+              ),
+            ),
             if (profiles.length > 1)
               PopupMenuButton<String>(
                 icon: const Icon(Icons.swap_horiz, color: Colors.white),
@@ -185,8 +286,13 @@ class _PersonalCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(reading.text),
           if (reading.taraText != null) Text(reading.taraText!, style: const TextStyle(color: brandGold)),
+          if (reading.stars <= 2)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('🪔 ${tr('පිළියම', 'Remedy', 'பரிகாரம்')}: $weakDayAdvice', key: const Key('weak_day')),
+            ),
           const SizedBox(height: 4),
-          Text(tr('සුබ වර්ණය: ${reading.colour}   ·   සුබ අංකය: ${reading.number}', 'Lucky number: ${reading.number}', 'அதிர்ஷ்ட எண்: ${reading.number}'),
+          Text(tr('සුබ වර්ණය: ${reading.colour}   ·   සුබ අංකය: ${reading.number}', 'Lucky colour: ${reading.colour}   ·   number: ${reading.number}', 'அதிர்ஷ்ட நிறம்: ${reading.colour}   ·   எண்: ${reading.number}'),
               style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
         ]),
       ),
@@ -194,9 +300,115 @@ class _PersonalCard extends StatelessWidget {
   }
 }
 
+/// "සතිය / මාසය" for the chosen chart: one row per day for the week, a
+/// coloured calendar for 30 days, the best days and the careful ones.
+class _PeriodCard extends StatefulWidget {
+  const _PeriodCard({super.key, required this.name, required this.outlook});
+  final String name;
+  final PeriodOutlook Function(int days) outlook;
+
+  @override
+  State<_PeriodCard> createState() => _PeriodCardState();
+}
+
+class _PeriodCardState extends State<_PeriodCard> {
+  int _days = 7;
+  final _cache = <int, PeriodOutlook>{};
+
+  static Color _colour(int stars) => switch (stars) {
+        >= 4 => const Color(0xFF2E7D32),
+        3 => const Color(0xFF9E9D24),
+        _ => const Color(0xFFC62828),
+      };
+
+  String _date(DateTime d) => '${monthL[d.month - 1]} ${d.day}';
+
+  Widget _line(IconData icon, Color c, String text, ThemeData theme) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 16, color: c),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final o = _cache[_days] ??= widget.outlook(_days);
+    return Card(
+      key: const Key('period_card'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: Text(tr('${widget.name} ගේ ඉදිරි දවස්', '${widget.name}: days ahead', '${widget.name} - வரும் நாட்கள்'),
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            ),
+            SegmentedButton<int>(
+              key: const Key('period_toggle'),
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: [
+                ButtonSegment(value: 7, label: Text(tr('සතිය', 'Week', 'வாரம்'))),
+                ButtonSegment(value: 30, label: Text(tr('මාසය', 'Month', 'மாதம்'))),
+              ],
+              selected: {_days},
+              onSelectionChanged: (s) => setState(() => _days = s.first),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Text(o.summary, key: const Key('period_summary'), style: const TextStyle(height: 1.5)),
+          const SizedBox(height: 8),
+          if (_days == 7)
+            for (final d in o.days)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(children: [
+                  Container(width: 8, height: 8, decoration: BoxDecoration(color: _colour(d.stars), shape: BoxShape.circle)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${_date(d.day)}  ·  ${weekdayL[d.day.weekday]}', style: theme.textTheme.bodySmall)),
+                  _stars(d.stars),
+                ]),
+              )
+          else
+            Wrap(spacing: 4, runSpacing: 4, children: [
+              for (final d in o.days)
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: _colour(d.stars).withValues(alpha: 0.18), borderRadius: BorderRadius.circular(8), border: Border.all(color: _colour(d.stars))),
+                  child: Text('${d.day.day}', style: TextStyle(fontWeight: FontWeight.w700, color: _colour(d.stars))),
+                ),
+            ]),
+          if (_days != 7) ...[
+            const SizedBox(height: 6),
+            Wrap(spacing: 12, children: [
+              for (final (s, l) in [(4, tr('හොඳයි', 'Good', 'நல்லது')), (3, tr('සාමාන්‍යයි', 'Fair', 'சுமார்')), (1, tr('පරිස්සමින්', 'Careful', 'கவனம்'))])
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 10, height: 10, decoration: BoxDecoration(color: _colour(s), shape: BoxShape.circle)),
+                  const SizedBox(width: 4),
+                  Text(l, style: theme.textTheme.bodySmall),
+                ]),
+            ]),
+          ],
+          const SizedBox(height: 8),
+          if (o.best.isNotEmpty)
+            _line(Icons.thumb_up_alt_outlined, _colour(5), '${tr('හොඳම දවස්', 'Best days', 'சிறந்த நாட்கள்')}: ${o.best.map((d) => _date(d.day)).join(', ')}', theme),
+          if (o.careful.isNotEmpty)
+            _line(Icons.warning_amber_rounded, _colour(1), '${tr('පරිස්සම් වෙන්න', 'Take care', 'கவனம்')}: ${o.careful.take(8).map((d) => _date(d.day)).join(', ')}', theme),
+        ]),
+      ),
+    );
+  }
+}
+
 class _LagnaTile extends StatelessWidget {
-  const _LagnaTile({required this.r});
+  const _LagnaTile({required this.r, required this.dayLabel});
   final DailyReading r;
+  final String dayLabel;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -208,7 +420,27 @@ class _LagnaTile extends StatelessWidget {
           children: [
             Text(r.text, style: const TextStyle(height: 1.5)),
             const SizedBox(height: 4),
-            Text(tr('සුබ වර්ණය: ${r.colour}   ·   සුබ අංකය: ${r.number}', 'Lucky number: ${r.number}', 'அதிர்ஷ்ட எண்: ${r.number}'), style: Theme.of(context).textTheme.bodySmall),
+            Row(children: [
+              Expanded(
+                child: Text(tr('සුබ වර්ණය: ${r.colour}   ·   සුබ අංකය: ${r.number}', 'Lucky colour: ${r.colour}   ·   number: ${r.number}', 'அதிர்ஷ்ட நிறம்: ${r.colour}   ·   எண்: ${r.number}'), style: Theme.of(context).textTheme.bodySmall),
+              ),
+              IconButton(
+                tooltip: tr('Share කරන්න', 'Share', 'பகிர்'),
+                icon: const Icon(Icons.share, size: 20),
+                onPressed: () => shareCard(
+                  context,
+                  ShareCard(
+                    kicker: dayLabel,
+                    title: tr('${rashiL[r.lagna]} ලග්නයට අද', '${rashiL[r.lagna]} lagna today', '${rashiL[r.lagna]} லக்னம் இன்று'),
+                    stars: r.stars,
+                    body: r.text,
+                    lines: [tr('සුබ වර්ණය: ${r.colour} · සුබ අංකය: ${r.number}', 'Lucky colour: ${r.colour} · number: ${r.number}', 'அதிர்ஷ்ட நிறம்: ${r.colour} · எண்: ${r.number}')],
+                  ),
+                  fileName: 'lagna-${r.lagna + 1}.png',
+                  text: tr('${rashiL[r.lagna]} ලග්නයට අද පලාපල', '${rashiL[r.lagna]} lagna today', '${rashiL[r.lagna]} லக்னம் இன்று'),
+                ),
+              ),
+            ]),
           ],
         ),
       );

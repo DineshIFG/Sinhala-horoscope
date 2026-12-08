@@ -32,8 +32,9 @@ Horoscope chart(
   double shift = 0,
   Map<Graha, double>? at,
   bool? female,
+  DateTime? born,
 }) {
-  final birth = DateTime.utc(1990, 5, 15, 5);
+  final birth = born ?? DateTime.utc(1990, 5, 15, 5);
   final longs = <Graha, double>{
     for (final g in Graha.values) g: at?[g] ?? (g.index * 41.0 + shift) % 360,
   };
@@ -43,9 +44,9 @@ Horoscope chart(
     input: BirthInput(
       female: female,
       name: 'test',
-      year: 1990,
-      month: 5,
-      day: 15,
+      year: birth.year,
+      month: birth.month,
+      day: birth.day,
       hour: 10,
       minute: 30,
       lat: 6.93,

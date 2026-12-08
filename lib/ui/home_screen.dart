@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../coins/coin_sheet.dart';
 import '../data/profile.dart';
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
@@ -86,7 +87,8 @@ Future<void> openNewProfile(BuildContext context) async {
   openResult(context, p);
 }
 
-void openResult(BuildContext context, Profile p) {
+Future<void> openResult(BuildContext context, Profile p) async {
+  if (!await ensureChartView(context, p.id, name: p.name) || !context.mounted) return;
   Navigator.of(context).push(
     MaterialPageRoute(builder: (_) => ResultScreen(profile: p, horoscope: horoscopeOf(p))),
   );
@@ -118,7 +120,7 @@ class _ProfilesPage extends StatelessWidget {
               Text(tr('තවම හඳහන් නැහැ', 'No charts yet', 'இன்னும் ஜாதகங்கள் இல்லை'), style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Text(
-                tr('උපන් දිනය, වේලාව සහ ස්ථානය දාලා ඔබේ පළමු හඳහන හදන්න.', 'Enter the birth date, time and place to make your first chart.', 'பிறந்த தேதி, நேரம், இடம் கொடுத்து உங்கள் முதல் ஜாதகத்தை உருவாக்குங்கள்.'),
+                tr('උපන් දිනය, වේලාව සහ ස්ථානය දාලා ඔබේ පළමු හඳහන හදන්න. පවුලේ අයගේ හඳහනුත් එකතු කළාම හැමදාම උදේ එයාලගේ පලාපලත් notification එකක් විදියට එනවා.', 'Enter the birth date, time and place to make your first chart. Add your family\'s charts too: each morning their forecasts arrive as notifications.', 'பிறந்த தேதி, நேரம், இடம் கொடுத்து உங்கள் முதல் ஜாதகத்தை உருவாக்குங்கள். குடும்பத்தினரின் ஜாதகங்களையும் சேர்த்தால் தினமும் காலை அவர்களின் பலன்களும் அறிவிப்பாக வரும்.'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
@@ -154,7 +156,7 @@ class _Hero extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('LagnaChat',
-                style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(
               count == 0 ? tr('ලග්න පලාපල, දශා සහ පොරොන්දම්', 'Lagna forecasts, dasha and matching', 'லக்ன பலன், தசை, பொருத்தம்') : tr('සුරැකි හඳහන් $count ක්', '$count saved charts', 'சேமித்த ஜாதகங்கள்: $count'),
@@ -204,7 +206,7 @@ class ProfileCard extends StatelessWidget {
               backgroundColor: scheme.primaryContainer,
               child: Text(
                 name.characters.first,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: scheme.onPrimaryContainer),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: scheme.onPrimaryContainer),
               ),
             ),
             const SizedBox(width: 14),
@@ -219,12 +221,15 @@ class ProfileCard extends StatelessWidget {
                 if (h != null) ...[
                   const SizedBox(height: 8),
                   Wrap(spacing: 6, runSpacing: 6, children: [
+                    if (profile.relation != null) _Chip(profile.relation!.loc),
                     if (h.lagnaRashi != null) _Chip(tr('ලග්නය ${rashiL[h.lagnaRashi!]}', 'Lagna ${rashiL[h.lagnaRashi!]}', 'லக்னம் ${rashiL[h.lagnaRashi!]}')),
                     _Chip(nakathL[h.janmaNakath]),
                   ]),
                 ],
               ]),
             ),
+            if (profile.notify)
+              Icon(Icons.notifications_active_outlined, size: 18, color: scheme.primary.withValues(alpha: 0.6)),
             PopupMenuButton<String>(
               onSelected: (v) => _menu(context, v),
               itemBuilder: (_) => [

@@ -20,12 +20,18 @@ class NotifyService extends ChangeNotifier {
   static const _kDaily = 'notify_daily';
   static const _kEvents = 'notify_events';
   static const _kHour = 'notify_hour';
+  static const _kRahu = 'notify_rahu';
+  static const _kBirthdays = 'notify_birthdays';
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
   bool daily = true;
   bool events = true;
   int hour = 7;
+
+  /// A reminder 15 minutes before Rahu kalaya (off at first).
+  bool rahu = false;
+  bool birthdays = true;
 
   bool get supported =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
@@ -35,11 +41,19 @@ class NotifyService extends ChangeNotifier {
     daily = p.getBool(_kDaily) ?? true;
     events = p.getBool(_kEvents) ?? true;
     hour = p.getInt(_kHour) ?? 7;
+    rahu = p.getBool(_kRahu) ?? false;
+    birthdays = p.getBool(_kBirthdays) ?? true;
     if (!supported) return;
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(),
+        // iPhone: do not ask at the first start; ask when notifications are
+        // first scheduled (_askPermission), like on Android 13+.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
     );
     _ready = true;
@@ -54,34 +68,41 @@ class NotifyService extends ChangeNotifier {
         ?.requestPermissions(alert: true, sound: true);
   }
 
-  Future<void> update({bool? daily, bool? events, int? hour}) async {
+  Future<void> update({bool? daily, bool? events, int? hour, bool? rahu, bool? birthdays}) async {
     final p = await SharedPreferences.getInstance();
     if (daily != null) await p.setBool(_kDaily, this.daily = daily);
     if (events != null) await p.setBool(_kEvents, this.events = events);
     if (hour != null) await p.setInt(_kHour, this.hour = hour);
+    if (rahu != null) await p.setBool(_kRahu, this.rahu = rahu);
+    if (birthdays != null) await p.setBool(_kBirthdays, this.birthdays = birthdays);
     notifyListeners();
   }
 
   /// Cancels everything and schedules again for [main] (the first saved
   /// horoscope, or null).
-  Future<void> reschedule(Horoscope? main, {LithaPlace place = const LithaPlace()}) async {
+  Future<void> reschedule(List<NotifyPerson> people, {LithaPlace place = const LithaPlace()}) async {
     if (!_ready) return;
     await _plugin.cancelAll();
-    if (!daily && !events) return;
+    if (!daily && !events && !rahu && !birthdays) return;
     await _askPermission();
     initTimeZones();
     final loc = tz.getLocation(place.timeZone);
     final nowTz = tz.TZDateTime.now(loc);
     final eph = SwephEphemeris();
-    final plan = planNotifications(
+    var plan = planNotifications(
       now: DateTime(nowTz.year, nowTz.month, nowTz.day, nowTz.hour, nowTz.minute),
       pos: (t) => currentPositions(eph, t),
-      h: main,
+      people: people,
       place: place,
       dailyHour: hour,
       daily: daily,
       events: events,
+      rahuAlert: rahu,
+      birthdays: birthdays,
     );
+    // iOS keeps only 64 pending notifications; keep the soonest ones (the
+    // plan is made again every time the app opens).
+    if (defaultTargetPlatform == TargetPlatform.iOS) plan = soonestFirst(plan, iosPendingLimit);
     for (final n in plan) {
       final details = NotificationDetails(
         android: AndroidNotificationDetails('palapala', 'පලාපල',

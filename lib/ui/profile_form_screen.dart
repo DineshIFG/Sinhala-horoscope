@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/places.dart';
 import '../data/profile.dart';
 import '../data/profile_store.dart';
+import '../data/relation.dart';
 import '../i18n/lang.dart';
 
 /// Add or edit a person's birth details.
@@ -20,6 +21,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   final _lat = TextEditingController();
   final _lon = TextEditingController();
   Gender _gender = Gender.male;
+  Relation? _relation;
+  bool _notify = true;
   DateTime? _date;
   TimeOfDay? _time;
   bool _timeUnknown = false;
@@ -41,6 +44,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     if (p != null) {
       _name.text = p.name;
       _gender = p.gender;
+      _relation = p.relation;
+      _notify = p.notify;
       _date = DateTime(p.year, p.month, p.day);
       _timeUnknown = !p.timeKnown;
       if (p.timeKnown) _time = TimeOfDay(hour: p.hour!, minute: p.minute!);
@@ -112,6 +117,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
       lon: lon,
       timeZone: tzName,
       createdAt: widget.initial?.createdAt ?? DateTime.now(),
+      relation: _relation,
+      notify: _notify,
     ));
   }
 
@@ -140,6 +147,24 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             ],
             selected: {_gender},
             onSelectionChanged: (s) => setState(() => _gender = s.first),
+          ),
+          const SizedBox(height: 16),
+          _Label(tr('මේ කවුද?', 'Who is this?', 'இவர் யார்?')),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final r in Relation.values)
+              ChoiceChip(
+                key: Key('rel-${r.name}'),
+                label: Text(r.loc),
+                selected: _relation == r,
+                onSelected: (on) => setState(() => _relation = on ? r : null),
+              ),
+          ]),
+          SwitchListTile(
+            key: const Key('notify'),
+            contentPadding: EdgeInsets.zero,
+            value: _notify,
+            onChanged: (v) => setState(() => _notify = v),
+            title: Text(tr('හැමදාම උදේ මෙයාගේ පලාපල notification එකක්', 'Daily morning forecast notification', 'தினமும் காலை பலன் அறிவிப்பு')),
           ),
           const SizedBox(height: 16),
           _Label(tr('උපන් දිනය සහ වේලාව', 'Birth date and time', 'பிறந்த தேதி மற்றும் நேரம்')),

@@ -3,6 +3,7 @@
 library;
 
 import '../engine/horoscope.dart';
+import 'relation.dart';
 
 enum Gender { male, female }
 
@@ -21,6 +22,8 @@ class Profile {
     required this.lon,
     this.timeZone = 'Asia/Colombo',
     required this.createdAt,
+    this.relation,
+    this.notify = true,
   });
 
   final String id;
@@ -34,6 +37,12 @@ class Profile {
   final double lat, lon;
   final String timeZone;
   final DateTime createdAt;
+
+  /// Me, mother, child ... (null for charts saved before this existed).
+  final Relation? relation;
+
+  /// Send this person's palapala every morning.
+  final bool notify;
 
   bool get timeKnown => hour != null && minute != null;
 
@@ -70,6 +79,8 @@ class Profile {
         'lon': lon,
         'tz': timeZone,
         'created': createdAt.toIso8601String(),
+        if (relation != null) 'relation': relation!.name,
+        'notify': notify,
       };
 
   factory Profile.fromJson(Map<String, dynamic> j) {
@@ -89,6 +100,8 @@ class Profile {
       lon: (j['lon'] as num).toDouble(),
       timeZone: j['tz'] as String? ?? 'Asia/Colombo',
       createdAt: DateTime.tryParse(j['created'] as String? ?? '') ?? DateTime.now(),
+      relation: Relation.byName(j['relation'] as String?),
+      notify: j['notify'] as bool? ?? true,
     );
   }
 }

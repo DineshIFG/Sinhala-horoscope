@@ -10,7 +10,9 @@ import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
 import '../engine/muhurta.dart';
 import '../engine/panchanga.dart';
+import '../report/nakath_report.dart';
 import 'app_scope.dart';
+import 'baby_nakath_screen.dart';
 import 'home_screen.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
@@ -30,7 +32,10 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
   int _days = 60;
   final Set<String> _people = {};
   List<MuhurtaWindow>? _results;
+  List<Horoscope> _resultPeople = const [];
+  DateTime? _resultFrom;
   String? _searchKey;
+  bool _sharing = false;
   bool _busy = false;
   final _eph = SwephEphemeris();
 
@@ -46,11 +51,25 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
           people: people);
       setState(() {
         _results = r;
+        _resultPeople = people;
+        _resultFrom = from;
         _searchKey = 'muhurta:${_event.name}:${from.toIso8601String().substring(0, 10)}:$_days:'
             '${(_people.toList()..sort()).join(',')}';
       });
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pdf(List<MuhurtaWindow> r) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sharing = true);
+    try {
+      await shareMuhurtaPdf(_event, r, _resultFrom!, _days, _resultPeople);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('PDF එක හදන්න බැරි වුණා: $e', 'Could not make the PDF: $e', 'PDF உருவாக்க முடியவில்லை: $e'))));
+    } finally {
+      if (mounted) setState(() => _sharing = false);
     }
   }
 
@@ -65,12 +84,28 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
         builder: (context, _) {
           final r = _results;
           final full = r != null && (!rewardSource.supported || CoinWallet.instance.isUnlocked(_searchKey!));
+          final babies = [
+            for (final p in profiles)
+              if (isYoungChild((widget.horoscopeFor ?? horoscopeOf)(p), today: widget.today)) p,
+          ];
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+            for (final b in babies)
+              Card(
+                child: ListTile(
+                  key: Key('baby-${b.id}'),
+                  leading: const Icon(Icons.child_care, color: brandGold),
+                  title: Text(tr('${b.name} ගේ නැකත් පත්‍රය', '${b.name}\'s baby nakath sheet', '${b.name} - நல்ல நேரப் பட்டியல்')),
+                  subtitle: Text(tr('නම, බත් කැවීම, කෙස් කැපීම, අකුරු', 'Naming, first rice, haircut, letters', 'பெயர், சோறு, முடி, எழுத்து')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openBabyNakath(context, (widget.horoscopeFor ?? horoscopeOf)(b),
+                      positionsAt: widget.positionsAt, today: widget.today),
+                ),
+              ),
             DropdownButtonFormField<MuhurtaEvent>(
               key: const Key('muhurta_event'),
               initialValue: _event,
               decoration: InputDecoration(labelText: tr('කටයුත්ත', 'Event', 'நிகழ்வு')),
-              items: [for (final e in MuhurtaEvent.values) DropdownMenuItem(value: e, child: Text(e.si))],
+              items: [for (final e in MuhurtaEvent.values) DropdownMenuItem(value: e, child: Text(tr(e.si, e.en, e.ta)))],
               onChanged: (e) => setState(() {
                 _event = e!;
                 _results = null;
@@ -91,7 +126,7 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
             ]),
             if (profiles.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(tr('කාටද? (තාරා බලය හා චන්ද්‍ර බලය බලන්න)', 'For whom? (checks tara bala and chandra bala)', 'யாருக்கு? (தாரா பலம், சந்திர பலம் பார்க்கும்)'), style: theme.textTheme.labelLarge),
+              Text(tr('කාටද? (එයාගේ උපන් නැකතට ගැළපෙන දවස් විතරක් පෙන්වනවා)', 'For whom? (shows only days that suit their birth star)', 'யாருக்கு? (அவர்களின் நட்சத்திரத்துக்கு ஏற்ற நாட்கள் மட்டும்)'), style: theme.textTheme.labelLarge),
               Wrap(spacing: 8, children: [
                 for (final p in profiles)
                   FilterChip(
@@ -145,6 +180,15 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
                     ]),
                   ),
                 ),
+              if (full) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('muhurta_pdf'),
+                  onPressed: _sharing ? null : () => _pdf(r),
+                  icon: const Icon(Icons.download),
+                  label: Text(tr('මේ නැකත් PDF එකක් ලෙස download කරන්න', 'Download these times as a PDF', 'இந்த நேரங்களை PDF ஆக பதிவிறக்கவும்')),
+                ),
+              ],
               const SizedBox(height: 12),
               Text(
                 tr('මේවා ලිතේ දළ සුබ කාල පමණි. ලග්නය සහිත නිවැරදි නැකත ජ්‍යෝතිෂවේදියෙකුගෙන් ගන්න.', 'These are only rough good times from the almanac. Get the exact time with the lagna from an astrologer.', 'இவை பஞ்சாங்கத்திலிருந்து தோராயமான நல்ல நேரங்கள் மட்டுமே. லக்னத்துடன் சரியான நேரத்தை ஜோதிடரிடம் பெறுங்கள்.'),
