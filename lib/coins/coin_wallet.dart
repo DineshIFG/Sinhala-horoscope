@@ -31,6 +31,9 @@ class CoinRules {
   /// Baby name letters for one horoscope.
   static const nameLettersCost = 10;
 
+  /// Full palm (හස්ත රේඛා) report for one person.
+  static const palmReportCost = 10;
+
   /// Full list of one subha nakath search.
   static const muhurtaCost = 10;
 
