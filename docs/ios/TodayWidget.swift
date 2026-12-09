@@ -4,9 +4,9 @@
 //   1. open ios/Runner.xcworkspace
 //   2. File > New > Target... > Widget Extension. Product name: TodayWidget.
 //      Untick "Include Live Activity" and "Include Configuration App Intent".
-//      Bundle id becomes lk.hadahana.hadahana.TodayWidget. Click "Activate".
+//      Bundle id becomes lk.lagnachat.app.TodayWidget. Click "Activate".
 //   3. Runner target > Signing & Capabilities > + Capability > App Groups >
-//      add  group.lk.hadahana.hadahana
+//      add  group.lk.lagnachat.app
 //      Do the same for the TodayWidget target (same group).
 //   4. TodayWidget target > General > Minimum Deployments: iOS 15.0
 //      (same as Runner, or lower).
@@ -20,7 +20,7 @@
 import SwiftUI
 import WidgetKit
 
-private let appGroup = "group.lk.hadahana.hadahana"
+private let appGroup = "group.lk.lagnachat.app"
 
 struct DayEntry: TimelineEntry {
   let date: Date

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "lk.hadahana.hadahana"
+    namespace = "lk.lagnachat.app"
     compileSdk = 37 // flutter_local_notifications needs 37 (targetSdk stays 36)
     ndkVersion = flutter.ndkVersion
 
@@ -17,8 +17,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "lk.hadahana.hadahana"
+        applicationId = "lk.lagnachat.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
