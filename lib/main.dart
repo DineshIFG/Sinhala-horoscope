@@ -12,8 +12,10 @@ import 'ui/app_scope.dart';
 import 'ui/home_screen.dart';
 import 'ui/language_pick_screen.dart';
 import 'ui/look.dart';
+import 'ui/start_guide.dart';
 import 'share/referral.dart';
 import 'ui/theme.dart';
+import 'app_info.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +27,7 @@ Future<void> main() async {
   await LangController.instance.load();
   await AppLook.instance.load();
   await Referral.instance.load();
+  await StartGuide.instance.load();
   await NotifyService.instance.init();
   // Ads (and their consent form) and the notification permission wait until
   // the language is picked on the very first start.
@@ -57,7 +60,7 @@ class HadahanaApp extends StatelessWidget {
         listenable: Listenable.merge([LangController.instance, AppLook.instance]),
         builder: (context, _) => MaterialApp(
         key: ValueKey(LangController.instance.lang), // rebuild every screen on a language change
-        title: 'LagnaChat',
+        title: appName,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),

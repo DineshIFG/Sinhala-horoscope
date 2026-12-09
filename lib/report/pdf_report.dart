@@ -24,6 +24,7 @@ import '../palapala/palapala.dart';
 import '../palapala/texts_si.dart';
 import '../ui/chart_painter.dart';
 import '../ui/theme.dart';
+import '../app_info.dart';
 
 /// Content width of an A4 page with 36 pt margins, in points. Blocks are
 /// laid out at this width, so 1 logical pixel = 1 PDF point.
@@ -113,7 +114,7 @@ List<Widget> reportBlocks(Horoscope h, List<PalapalaSection> sections, DateTime 
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('LagnaChat · පලාපල වාර්තාව',
+        Text('$appName · පලාපල වාර්තාව',
             style: const TextStyle(fontSize: 10, color: brandGold, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
         Text(i.name.isEmpty ? 'හඳහන' : i.name,
@@ -262,7 +263,7 @@ Future<Uint8List> buildPalapalaPdf(Horoscope h, {DateTime? now}) async {
     transits = currentPositions(SwephEphemeris(), t);
   } catch (_) {}
   final sections = buildPalapala(h, now: t, transits: transits);
-  return blocksToPdf(reportBlocks(h, sections, t), title: 'LagnaChat - ${h.input.name}');
+  return blocksToPdf(reportBlocks(h, sections, t), title: '$appName - ${h.input.name}');
 }
 
 /// Draws each block and places them on A4 pages.
@@ -271,14 +272,14 @@ Future<Uint8List> blocksToPdf(List<Widget> blocks, {required String title}) asyn
   for (final b in blocks) {
     images.add(pw.MemoryImage(await renderWidgetToPng(b)));
   }
-  final doc = pw.Document(title: title, creator: 'LagnaChat app');
+  final doc = pw.Document(title: title, creator: '$appName app');
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(36),
     footer: (ctx) => pw.Container(
       alignment: pw.Alignment.centerRight,
       margin: const pw.EdgeInsets.only(top: 8),
-      child: pw.Text('LagnaChat  ·  ${ctx.pageNumber} / ${ctx.pagesCount}',
+      child: pw.Text('$appName  ·  ${ctx.pageNumber} / ${ctx.pagesCount}',
           style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
     ),
     build: (_) => [for (final img in images) pw.Image(img, width: _contentWidth)],
@@ -290,7 +291,7 @@ Future<Uint8List> blocksToPdf(List<Widget> blocks, {required String title}) asyn
 String reportFileName(Horoscope h) {
   final i = h.input;
   final safe = i.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-  return 'lagnachat-${safe.isEmpty ? '' : '$safe-'}${i.year}-${_two(i.month)}-${_two(i.day)}.pdf';
+  return '$appFileSlug-${safe.isEmpty ? '' : '$safe-'}${i.year}-${_two(i.month)}-${_two(i.day)}.pdf';
 }
 
 /// Builds the PDF and opens the share / save sheet (download on web).

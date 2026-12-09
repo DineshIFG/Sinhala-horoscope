@@ -49,7 +49,7 @@ class _PorondamScreenState extends State<PorondamScreen> {
             child: Column(children: [
               Icon(Icons.people_outline, size: 48, color: theme.colorScheme.primary),
               const SizedBox(height: 12),
-              Text(tr('පොරොන්දම් බලන්න හඳහන් 2ක් ඕනෑ. "හඳහන්" පිටුවෙන් එකතු කරන්න.', 'You need 2 charts to match. Add them on the "Charts" page.', 'பொருத்தம் பார்க்க 2 ஜாதகங்கள் தேவை. "ஜாதகங்கள்" பக்கத்தில் சேர்க்கவும்.'),
+              Text(tr('පොරොන්දම් බලන්න දෙන්නෙක්ගේ හඳහන් ඕනේ. "මගේ" සහ "පවුල" එකෙන් එකතු කරන්න.', 'You need 2 people\'s charts to match. Add them under "Me" and "Family".', 'பொருத்தம் பார்க்க 2 ஜாதகங்கள் தேவை. "நான்", "குடும்பம்" பகுதிகளில் சேர்க்கவும்.'),
                   textAlign: TextAlign.center),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -154,8 +154,8 @@ class PorondamResultScreen extends StatelessWidget {
     final r = matchPorondam(bride: hb, groom: hg);
     final verdict = switch (r.overall) {
       PorondamStatus.good => tr('හොඳ ගැලපීමක්', 'Good match', 'நல்ல பொருத்தம்'),
-      PorondamStatus.average => tr('මධ්‍යම ගැලපීමක්', 'Average match', 'நடுத்தர பொருத்தம்'),
-      PorondamStatus.bad => tr('ගැලපීම දුර්වලයි', 'Weak match', 'பொருத்தம் குறைவு'),
+      PorondamStatus.average => tr('සාමාන්‍ය ගැලපීමක්', 'Average match', 'நடுத்தர பொருத்தம்'),
+      PorondamStatus.bad => tr('ගැලපීම අඩුයි', 'Weak match', 'பொருத்தம் குறைவு'),
     };
     return Scaffold(
       appBar: AppBar(title: Text(tr('පොරොන්දම්', 'Matching', 'பொருத்தம்')), actions: const [CoinChip()]),
@@ -190,7 +190,7 @@ class PorondamResultScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    tr('${r.criticalFails.map((i) => i.name).join(', ')} නොගැලපේ. මේවා වැදගත් නිසා ජ්‍යෝතිෂවේදියෙකුගෙන් අනිවාර්යයෙන් අහන්න.', '${r.criticalFails.map((i) => porondamNameL(i.key, i.name)).join(', ')} do not agree. These are important, so be sure to ask an astrologer.', '${r.criticalFails.map((i) => porondamNameL(i.key, i.name)).join(', ')} பொருந்தவில்லை. இவை முக்கியமானவை, ஜோதிடரிடம் கட்டாயம் கேளுங்கள்.'),
+                    tr('${r.criticalFails.map((i) => i.name).join(', ')} ගැලපෙන්නේ නැහැ. මේවා වැදගත් නිසා තීරණයක් ගන්න කලින් අත්දැකීම් තියෙන ජ්‍යෝතිෂවේදියෙක්ගෙන් අහන්න.', '${r.criticalFails.map((i) => porondamNameL(i.key, i.name)).join(', ')} do not agree. These are important, so be sure to ask an astrologer.', '${r.criticalFails.map((i) => porondamNameL(i.key, i.name)).join(', ')} பொருந்தவில்லை. இவை முக்கியமானவை, ஜோதிடரிடம் கட்டாயம் கேளுங்கள்.'),
                     style: TextStyle(color: scheme.onErrorContainer),
                   ),
                 ),
@@ -258,7 +258,7 @@ class PorondamResultScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Text(
-              tr('සටහන: මෙය පරිගණක ගණනයකි. පොරොන්දම් 20 ම ගණනය කර ඇති අතර "මධ්‍යම" ද ගැළපීමක් ලෙස ගණන් කර ඇත. විවාහයක් ගැන තීරණයකට පෙර හඳහන් දෙකම ජ්‍යෝතිෂවේදියෙකුට පෙන්වන්න.', 'Note: this is a computer calculation. All 20 porondam are checked and "average" counts as agreeing. Show both charts to an astrologer before deciding on a marriage.', 'குறிப்பு: இது கணினி கணக்கீடு. 20 பொருத்தங்களும் பார்க்கப்பட்டன; "நடுத்தரம்" பொருந்துவதாகக் கணக்கிடப்படுகிறது. திருமண முடிவுக்கு முன் இரு ஜாதகங்களையும் ஜோதிடரிடம் காட்டுங்கள்.'),
+              tr('සටහන: මේක phone එකෙන් කරපු ගණනයක්. පොරොන්දම් 20 ම බැලුවා, "සාමාන්‍යයි" ඒවාත් ගැලපෙනවා කියලා ගත්තා. මඟුලක් ගැන තීරණය කරන්න කලින් හඳහන් දෙකම ජ්‍යෝතිෂවේදියෙක්ට පෙන්වන්න.', 'Note: this is a computer calculation. All 20 porondam are checked and "average" counts as agreeing. Show both charts to an astrologer before deciding on a marriage.', 'குறிப்பு: இது கணினி கணக்கீடு. 20 பொருத்தங்களும் பார்க்கப்பட்டன; "நடுத்தரம்" பொருந்துவதாகக் கணக்கிடப்படுகிறது. திருமண முடிவுக்கு முன் இரு ஜாதகங்களையும் ஜோதிடரிடம் காட்டுங்கள்.'),
               style: const TextStyle(height: 1.5),
             ),
           ),
@@ -344,8 +344,8 @@ class _ItemTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (color, icon, word) = switch (item.status) {
       PorondamStatus.good => (goodColor(scheme), Icons.check_circle, tr('හොඳයි', 'Good', 'நன்று')),
-      PorondamStatus.average => (averageColor(scheme), Icons.remove_circle, tr('මධ්‍යම', 'Average', 'நடுத்தரம்')),
-      PorondamStatus.bad => (badColor(scheme), Icons.cancel, tr('නොගැලපේ', 'Does not agree', 'பொருந்தாது')),
+      PorondamStatus.average => (averageColor(scheme), Icons.remove_circle, tr('සාමාන්‍යයි', 'Average', 'நடுத்தரம்')),
+      PorondamStatus.bad => (badColor(scheme), Icons.cancel, tr('ගැලපෙන්නේ නැහැ', 'Does not agree', 'பொருந்தாது')),
     };
     return Card(
       child: Padding(

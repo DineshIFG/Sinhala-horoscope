@@ -10,6 +10,7 @@ import '../i18n/lang.dart';
 import '../report/pdf_report.dart' show renderWidgetToPng;
 import '../ui/theme.dart';
 import 'referral.dart';
+import '../app_info.dart';
 
 /// Card width in logical pixels (drawn at 3x: 1080 px wide).
 const double shareCardWidth = 360;
@@ -47,7 +48,7 @@ class ShareCard extends StatelessWidget {
           Container(height: 1, color: Colors.white24),
           const SizedBox(height: 10),
           Row(children: [
-            const Text('LagnaChat', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const Text(appName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(tr('නොමිලේ Play Store එකෙන්', 'Free on Google Play', 'Google Play-ல் இலவசம்'),
@@ -73,7 +74,7 @@ Rect shareOrigin(BuildContext context) {
 
 /// Text that goes with a shared card or invite.
 String shareText(String what) => tr(
-      '$what\nඔබේ ලග්න පලාපල, පොරොන්දම් හා නැකත් නොමිලේ බලන්න: ${Referral.instance.link}',
+      '$what\nඔයාගේ ලග්න පලාපල, පොරොන්දම් හා නැකත් නොමිලේ බලන්න: ${Referral.instance.link}',
       '$what\nSee your own forecast, matching and good times free: ${Referral.instance.link}',
       '$what\nஉங்கள் பலன், பொருத்தம், நல்ல நேரம் இலவசமாக: ${Referral.instance.link}',
     );
@@ -101,7 +102,7 @@ Future<void> shareInvite(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   final r = await SharePlus.instance.share(ShareParams(
     sharePositionOrigin: shareOrigin(context),
-    text: shareText(tr('මම LagnaChat පාවිච්චි කරනවා.', 'I use LagnaChat.', 'நான் LagnaChat பயன்படுத்துகிறேன்.')),
+    text: shareText(tr('මම $appName පාවිච්චි කරනවා.', 'I use $appName.', 'நான் $appName பயன்படுத்துகிறேன்.')),
   ));
   if (r.status != ShareResultStatus.dismissed) await _thank(messenger);
 }

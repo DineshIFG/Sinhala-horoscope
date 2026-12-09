@@ -13,6 +13,7 @@ import '../palapala/name_letters.dart';
 import '../palapala/remedies.dart';
 import '../ui/theme.dart';
 import 'pdf_report.dart';
+import '../app_info.dart';
 
 String _two(int v) => v.toString().padLeft(2, '0');
 String _ymd(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
@@ -25,7 +26,7 @@ Widget _title(String kind, String name, String line) => Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(gradient: headerGradient(const ColorScheme.light()), borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('LagnaChat · $kind', style: const TextStyle(fontSize: 10, color: brandGold, fontWeight: FontWeight.w700)),
+        Text('$appName · $kind', style: const TextStyle(fontSize: 10, color: brandGold, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
         Text(name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
         Text(line, style: const TextStyle(fontSize: 10, color: Color(0xDDFFFFFF))),
@@ -133,12 +134,12 @@ List<Widget> muhurtaBlocks(MuhurtaEvent event, List<MuhurtaWindow> windows, Date
 String _safe(String s) => s.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
 
 Future<void> shareBabyNakathPdf(BabyNakathPlan plan) async {
-  final bytes = await blocksToPdf(babyNakathBlocks(plan), title: 'LagnaChat - baby nakath');
+  final bytes = await blocksToPdf(babyNakathBlocks(plan), title: '$appName - baby nakath');
   final n = _safe(plan.baby.input.name);
-  await Printing.sharePdf(bytes: bytes, filename: 'lagnachat-baby-nakath${n.isEmpty ? '' : '-$n'}.pdf');
+  await Printing.sharePdf(bytes: bytes, filename: '$appFileSlug-baby-nakath${n.isEmpty ? '' : '-$n'}.pdf');
 }
 
 Future<void> shareMuhurtaPdf(MuhurtaEvent event, List<MuhurtaWindow> windows, DateTime from, int days, List<Horoscope> people) async {
-  final bytes = await blocksToPdf(muhurtaBlocks(event, windows, from, days, people), title: 'LagnaChat - nakath');
-  await Printing.sharePdf(bytes: bytes, filename: 'lagnachat-nakath-${event.name}-${_ymd(from)}.pdf');
+  final bytes = await blocksToPdf(muhurtaBlocks(event, windows, from, days, people), title: '$appName - nakath');
+  await Printing.sharePdf(bytes: bytes, filename: '$appFileSlug-nakath-${event.name}-${_ymd(from)}.pdf');
 }

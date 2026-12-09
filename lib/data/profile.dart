@@ -46,6 +46,25 @@ class Profile {
 
   bool get timeKnown => hour != null && minute != null;
 
+  /// Same person with a different "who is this".
+  Profile withRelation(Relation? r) => Profile(
+        id: id,
+        name: name,
+        gender: gender,
+        year: year,
+        month: month,
+        day: day,
+        hour: hour,
+        minute: minute,
+        placeName: placeName,
+        lat: lat,
+        lon: lon,
+        timeZone: timeZone,
+        createdAt: createdAt,
+        relation: r,
+        notify: notify,
+      );
+
   BirthInput toBirthInput() => BirthInput(
         name: name,
         year: year,

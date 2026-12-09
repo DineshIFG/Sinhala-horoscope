@@ -14,6 +14,8 @@ import '../palapala/daily.dart';
 import 'app_scope.dart';
 import 'avurudu_screen.dart';
 import 'home_screen.dart';
+import 'start_guide.dart';
+import '../data/relation.dart';
 import 'muhurta_screen.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
@@ -68,7 +70,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final moonRashi = rashiOf(noon[Graha.chandra]!);
     final moonNakath = nakathOf(noon[Graha.chandra]!);
     final profiles = AppScope.of(context).items;
-    final profile = profiles.where((x) => x.id == _profileId).firstOrNull ?? profiles.firstOrNull;
+    final profile = profiles.where((x) => x.id == _profileId).firstOrNull ?? myProfile(profiles) ?? profiles.firstOrNull;
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
       Row(children: [
@@ -82,6 +84,19 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         IconButton(key: const Key('next_day'), onPressed: () => _move(1), icon: const Icon(Icons.chevron_right)),
       ]),
+      if (profile == null)
+        const _NoChartCard()
+      else ...[
+        const SizedBox(height: 8),
+        _PersonalCard(
+          profile: profile,
+          profiles: profiles,
+          reading: dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath),
+          dayLabel: dayLabel,
+          onPick: (id) => setState(() => _profileId = id),
+        ),
+      ],
+      const SizedBox(height: 8),
       if (p.poya != null)
         Card(
           key: const Key('poya'),
@@ -111,17 +126,9 @@ class _TodayScreenState extends State<TodayScreen> {
           builder: (_) => MuhurtaScreen(positionsAt: widget.positionsAt, horoscopeFor: widget.horoscopeFor),
         )),
         icon: const Icon(Icons.event_available),
-        label: Text(tr('සුබ නැකත් (මංගල, ව්‍යාපාර, බබා, නිවාස ...)', 'Auspicious times (wedding, business, baby, house ...)', 'சுப நேரம் (திருமணம், வியாபாரம், குழந்தை, வீடு ...)')),
+        label: Text(tr('සුබ නැකත් හොයන්න (මඟුල, ව්‍යාපාරය, බබා, ගෙදර ...)', 'Auspicious times (wedding, business, baby, house ...)', 'சுப நேரம் (திருமணம், வியாபாரம், குழந்தை, வீடு ...)')),
       ),
       if (profile != null) ...[
-        const SizedBox(height: 8),
-        _PersonalCard(
-          profile: profile,
-          profiles: profiles,
-          reading: dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath),
-          dayLabel: dayLabel,
-          onPick: (id) => setState(() => _profileId = id),
-        ),
         const SizedBox(height: 8),
         _PeriodCard(
           key: ValueKey('period_${profile.id}_$_day'),
@@ -131,9 +138,9 @@ class _TodayScreenState extends State<TodayScreen> {
       ],
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
-        child: Text(tr('ලග්නය අනුව අද පලාපල', 'Today by lagna', 'லக்னப்படி இன்றைய பலன்'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        child: Text(tr('හැම ලග්නයකටම අද', 'Today for every lagna', 'ஒவ்வொரு லக்னத்திற்கும் இன்று'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       ),
-      Text(tr('ඔබේ ලග්නය ඔබන්න. ලග්නය දන්නේ නැත්නම් "හඳහන්" එකෙන් ඔබේ හඳහන හදන්න, එතකොට ඔබටම වෙන්වූ පලාපල උඩින්ම පෙන්වනවා.', 'Tap your lagna. Don\'t know it? Make your chart under "Charts" and your own forecast shows at the top.', 'உங்கள் லக்னத்தைத் தொடவும். தெரியாவிட்டால் "ஜாதகங்கள்" பகுதியில் ஜாதகம் உருவாக்குங்கள்.'), style: theme.textTheme.bodySmall),
+      Text(tr('ඔයාගේ ලග්නය ඔබලා බලන්න. ලග්නය දන්නේ නැත්නම් "මගේ" එකේ ඔයාගේ උපන් විස්තර දාන්න, එතකොට ඔයාටම ගැලපෙන අද දවස උඩින්ම පෙන්වනවා.', 'Tap your lagna. Don\'t know it? Add your birth details under "Me" and your own day shows at the top.', 'உங்கள் லக்னத்தைத் தொடவும். தெரியாவிட்டால் "நான்" பகுதியில் பிறப்பு விவரங்களைச் சேர்க்கவும்.'), style: theme.textTheme.bodySmall),
       for (final r in dailyAll(moonRashi)) _LagnaTile(r: r, dayLabel: dayLabel),
     ]);
   }
@@ -253,7 +260,11 @@ class _PersonalCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
-              child: Text(tr('${profile.name} ගේ අද', '${profile.name}\'s day', '${profile.name} - இன்று'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              child: Text(
+                  profile.relation == Relation.self
+                      ? tr('ඔයාගේ අද දවස', 'Your day today', 'உங்கள் இன்றைய நாள்')
+                      : tr('${profile.name} ගේ අද දවස', '${profile.name}\'s day', '${profile.name} - இன்று'),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ),
             _stars(reading.stars),
             IconButton(
@@ -444,4 +455,25 @@ class _LagnaTile extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// No saved chart yet: say what the personal card would give.
+class _NoChartCard extends StatelessWidget {
+  const _NoChartCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const Key('no_chart'),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+        leading: Icon(Icons.person_add_alt_1, color: theme.colorScheme.primary),
+        title: Text(tr('ඔයාටම ගැලපෙන අද දවස බලන්න', 'See a day made for you', 'உங்களுக்கான இன்றைய நாள்'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(tr('ඔයාගේ උපන් විස්තර එක පාරක් දාන්න.', 'Add your birth details once.', 'உங்கள் பிறப்பு விவரங்களை ஒரு முறை சேர்க்கவும்.')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => openNewProfile(context, relation: Relation.self),
+      ),
+    );
+  }
 }

@@ -128,7 +128,7 @@ YearAhead yearAhead(Horoscope h, DateTime fromUtc, PositionsAt positionsAt) {
       notes.add('කුජ සුබයි: උත්සාහයට ජය, තරඟවලින් ඉදිරියට යයි.');
     } else if ({1, 4, 7, 8, 12}.contains(hs(Graha.kuja))) {
       score -= 0.5;
-      notes.add('කුජ නිසා කලහ, තරහ හා හදිසි අනතුරු ගැන ප්‍රවේශම් වන්න.');
+      notes.add('කුජ නිසා ඉක්මනට තරහ යන්න පුළුවන්. ඉවසීමෙන් ඉන්න, ගමන් බිමන් වලදී පරිස්සම් වෙන්න.');
     }
 
     if (good(Graha.ravi)) {

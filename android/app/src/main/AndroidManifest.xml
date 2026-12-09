@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="LagnaChat"
+        android:label="${appName}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- AdMob app id. Set in android/app/build.gradle.kts: real id in release
@@ -34,7 +34,7 @@
             </intent-filter>
         </activity>
         <!-- Home screen widget "අද" (lib/widget/home_widget_sync.dart). -->
-        <receiver android:name=".TodayWidget" android:exported="false" android:label="@string/today_widget_label">
+        <receiver android:name=".TodayWidget" android:exported="false" android:label="${appName} අද">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
