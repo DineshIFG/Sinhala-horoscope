@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ads/ad_service.dart';
 import '../coins/coin_sheet.dart';
 import '../data/profile.dart';
 import '../engine/ephemeris.dart';
@@ -49,26 +50,33 @@ class _HomeScreenState extends State<HomeScreen> {
               label: Text(tr('අලුත් හඳහනක්', 'New chart', 'புதிய ஜாதகம்')),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          NavigationDestination(
-              icon: const Icon(Icons.auto_awesome_outlined),
-              selectedIcon: const Icon(Icons.auto_awesome),
-              label: tr('හඳහන්', 'Charts', 'ஜாதகங்கள்')),
-          NavigationDestination(
-              icon: const Icon(Icons.wb_sunny_outlined),
-              selectedIcon: const Icon(Icons.wb_sunny),
-              label: tr('අද', 'Today', 'இன்று')),
-          NavigationDestination(
-              icon: const Icon(Icons.favorite_border),
-              selectedIcon: const Icon(Icons.favorite),
-              label: tr('පොරොන්දම්', 'Matching', 'பொருத்தம்')),
-          NavigationDestination(
-              icon: const Icon(Icons.settings_outlined),
-              selectedIcon: const Icon(Icons.settings),
-              label: tr('සැකසුම්', 'Settings', 'அமைப்புகள்')),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Small banner only on the charts list (not Today/Matching/Settings).
+          if (_tab == 0) const AdBanner(),
+          NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: [
+              NavigationDestination(
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  selectedIcon: const Icon(Icons.auto_awesome),
+                  label: tr('හඳහන්', 'Charts', 'ஜாதகங்கள்')),
+              NavigationDestination(
+                  icon: const Icon(Icons.wb_sunny_outlined),
+                  selectedIcon: const Icon(Icons.wb_sunny),
+                  label: tr('අද', 'Today', 'இன்று')),
+              NavigationDestination(
+                  icon: const Icon(Icons.favorite_border),
+                  selectedIcon: const Icon(Icons.favorite),
+                  label: tr('පොරොන්දම්', 'Matching', 'பொருத்தம்')),
+              NavigationDestination(
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings),
+                  label: tr('සැකසුම්', 'Settings', 'அமைப்புகள்')),
+            ],
+          ),
         ],
       ),
     );

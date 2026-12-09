@@ -6,10 +6,11 @@
         android:label="LagnaChat"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
-        <!-- AdMob app id. This is Google's TEST id: replace with your own before release. -->
+        <!-- AdMob app id. Set in android/app/build.gradle.kts: real id in release
+             builds, Google's TEST id in debug/profile builds. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="${admobAppId}"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

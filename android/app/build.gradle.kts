@@ -28,6 +28,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // AdMob app id: Google's TEST id for debug/profile builds, so no real
+        // ad is ever shown while developing. Release uses ours (below).
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {
@@ -35,6 +38,8 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // Real AdMob app id (LagnaChat, lk.lagnachat.app).
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-6700526102533982~9156719456"
         }
     }
 }

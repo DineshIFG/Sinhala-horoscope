@@ -1,10 +1,16 @@
 /// All ad code lives here, so ads can be switched off or replaced by a
 /// "Remove ads" purchase later without touching the screens.
 ///
-/// The IDs below are Google's public TEST ids (Android and iOS have
-/// different ones). Replace them with your own AdMob ids only for the
-/// Play Store / App Store release build. The AdMob *app* id is in
-/// AndroidManifest.xml (Android) and ios/Runner/Info.plist (iOS).
+/// Release builds (Play Store) use our real AdMob ids. Debug and profile
+/// builds (`flutter run`, tests) always use Google's public TEST ids, so we
+/// never see or click a real ad while developing (AdMob can ban the
+/// account for that). The AdMob *app* id is picked the same way in
+/// android/app/build.gradle.kts (Android) and is in ios/Runner/Info.plist
+/// (iOS).
+///
+/// iOS: real ad units are not created yet, so iOS stays on TEST ids even
+/// in release. Fill [AdIds.iosReal*] (and the app id in Info.plist) when
+/// the iOS app is added in AdMob.
 library;
 
 import 'dart:async';
@@ -15,31 +21,68 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AdIds {
-  static bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get _ios =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
-  // Android
-  static const androidBanner = 'ca-app-pub-3940256099942544/6300978111'; // TEST
-  static const androidInterstitial = 'ca-app-pub-3940256099942544/1033173712'; // TEST
-  static const androidRewarded = 'ca-app-pub-3940256099942544/5224354917'; // TEST
+  /// Real ids only in a release build.
+  static bool useReal = kReleaseMode;
 
-  // iOS
-  static const iosBanner = 'ca-app-pub-3940256099942544/2934735716'; // TEST
-  static const iosInterstitial = 'ca-app-pub-3940256099942544/4411468910'; // TEST
-  static const iosRewarded = 'ca-app-pub-3940256099942544/1712485313'; // TEST
+  // Android, real (AdMob app "LagnaChat", lk.lagnachat.app,
+  // app id ca-app-pub-6700526102533982~9156719456).
+  static const androidRealBanner =
+      'ca-app-pub-6700526102533982/9022143034'; // Home Banner
+  static const androidRealInterstitial =
+      'ca-app-pub-6700526102533982/6055913391'; // Result Interstitial
+  static const androidRealRewarded =
+      'ca-app-pub-6700526102533982/1094009562'; // Coins Rewarded
 
-  static String get banner => _ios ? iosBanner : androidBanner;
-  static String get interstitial => _ios ? iosInterstitial : androidInterstitial;
-  static String get rewarded => _ios ? iosRewarded : androidRewarded;
+  // Android, Google TEST ids.
+  static const androidTestBanner = 'ca-app-pub-3940256099942544/6300978111';
+  static const androidTestInterstitial =
+      'ca-app-pub-3940256099942544/1033173712';
+  static const androidTestRewarded = 'ca-app-pub-3940256099942544/5224354917';
+
+  // iOS, real: not created in AdMob yet. Empty = use the TEST id.
+  static const iosRealBanner = '';
+  static const iosRealInterstitial = '';
+  static const iosRealRewarded = '';
+
+  // iOS, Google TEST ids.
+  static const iosTestBanner = 'ca-app-pub-3940256099942544/2934735716';
+  static const iosTestInterstitial = 'ca-app-pub-3940256099942544/4411468910';
+  static const iosTestRewarded = 'ca-app-pub-3940256099942544/1712485313';
+
+  static String _pick(String real, String test) =>
+      useReal && real.isNotEmpty ? real : test;
+
+  static String get banner => _ios
+      ? _pick(iosRealBanner, iosTestBanner)
+      : _pick(androidRealBanner, androidTestBanner);
+  static String get interstitial => _ios
+      ? _pick(iosRealInterstitial, iosTestInterstitial)
+      : _pick(androidRealInterstitial, androidTestInterstitial);
+  static String get rewarded => _ios
+      ? _pick(iosRealRewarded, iosTestRewarded)
+      : _pick(androidRealRewarded, androidTestRewarded);
 }
 
-/// Max full-screen ads per day.
+/// Max full-screen ads per day that the app shows on its own.
 const int interstitialDailyCap = 3;
+
+/// At least this long between two full-screen ads the app shows on its own
+/// (counted from the last full-screen ad of any kind).
+const Duration interstitialMinGap = Duration(minutes: 4);
 
 class AdService {
   AdService._();
   static final AdService instance = AdService._();
 
   bool _ready = false;
+  DateTime? _lastFullScreen;
+
+  /// Becomes true once AdMob is started (after consent), so widgets that
+  /// were built before that can load their ad.
+  final ValueNotifier<bool> readyNotifier = ValueNotifier(false);
   InterstitialAd? _interstitial;
   RewardedAd? _rewarded;
   bool _rewardedLoading = false;
@@ -68,6 +111,7 @@ class AdService {
     if (!await ConsentInformation.instance.canRequestAds()) return;
     await MobileAds.instance.initialize();
     _ready = true;
+    readyNotifier.value = true;
     _loadInterstitial();
     loadRewarded();
   }
@@ -104,6 +148,7 @@ class AdService {
       return false;
     }
     _rewarded = null;
+    _lastFullScreen = DateTime.now();
     var earned = false;
     final closed = Completer<void>();
     ad.fullScreenContentCallback = FullScreenContentCallback(
@@ -138,10 +183,15 @@ class AdService {
   /// A full-screen (short, skippable) ad is loaded.
   bool get interstitialReady => _ready && _interstitial != null;
 
-  /// Shows a full-screen ad if one is loaded and today's cap is not hit.
+  /// Shows a full-screen ad if one is loaded, today's cap is not hit and
+  /// the last one was more than [interstitialMinGap] ago.
   /// Always completes (after the ad is closed, or at once).
   Future<void> maybeShowInterstitial() async {
     if (!interstitialReady) return;
+    final last = _lastFullScreen;
+    if (last != null && DateTime.now().difference(last) < interstitialMinGap) {
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final key = 'ads_shown_$today';
@@ -160,6 +210,7 @@ class AdService {
       return false;
     }
     _interstitial = null;
+    _lastFullScreen = DateTime.now();
     final closed = Completer<void>();
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (a) {
@@ -179,7 +230,9 @@ class AdService {
   }
 }
 
-/// Banner at the bottom of a screen. Takes no space when ads are off.
+/// Banner (320x50). Takes no space when ads are off or not loaded.
+/// Put it above the bottom navigation bar (that bar handles the phone's
+/// bottom inset).
 class AdBanner extends StatefulWidget {
   const AdBanner({super.key});
 
@@ -194,20 +247,39 @@ class _AdBannerState extends State<AdBanner> {
   @override
   void initState() {
     super.initState();
-    if (!AdService.instance.ready) return;
+    if (AdService.instance.ready) {
+      _load();
+    } else {
+      AdService.instance.readyNotifier.addListener(_onReady);
+    }
+  }
+
+  void _onReady() {
+    if (!AdService.instance.ready || _ad != null || !mounted) return;
+    AdService.instance.readyNotifier.removeListener(_onReady);
+    _load();
+  }
+
+  void _load() {
     _ad = BannerAd(
       adUnitId: AdIds.banner,
       size: AdSize.banner,
       request: const AdRequest(),
       listener: BannerAdListener(
-        onAdLoaded: (_) => setState(() => _loaded = true),
-        onAdFailedToLoad: (ad, _) => ad.dispose(),
+        onAdLoaded: (_) {
+          if (mounted) setState(() => _loaded = true);
+        },
+        onAdFailedToLoad: (ad, _) {
+          ad.dispose();
+          if (mounted) setState(() => _ad = null);
+        },
       ),
     )..load();
   }
 
   @override
   void dispose() {
+    AdService.instance.readyNotifier.removeListener(_onReady);
     _ad?.dispose();
     super.dispose();
   }
@@ -216,8 +288,7 @@ class _AdBannerState extends State<AdBanner> {
   Widget build(BuildContext context) {
     final ad = _ad;
     if (ad == null || !_loaded) return const SizedBox.shrink();
-    return SafeArea(
-      top: false,
+    return Center(
       child: SizedBox(
         width: ad.size.width.toDouble(),
         height: ad.size.height.toDouble(),
