@@ -19,7 +19,7 @@ All calculation runs on the phone, offline.
   papa comparison (`lib/engine/porondam.dart`). Tables still need checking by
   an astrologer; vruksha, ayush, pakshi, bhootha and linga are not in yet.
 - Place search: 90 Sri Lankan towns + about 1,200 cities abroad with their
-  time zone (`assets/data/places.json`, from GeoNames, CC BY 4.0)
+  time zone (`assets/data/places.json`, from GeoNames, CC BY 4.0, and madurapa/sri-lanka-provinces-districts-cities, MIT)
 - New Material 3 UI: home (profiles), porondam, settings
 - AdMob banner + interstitial (max 3 a day) with Google TEST ids
   (`lib/ads/ad_service.dart`, `AndroidManifest.xml`). Replace with your own
