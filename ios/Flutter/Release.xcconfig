@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+
+// AdMob app id: real LagnaChat iOS app (lk.lagnachat.app). Also used by Profile.
+GAD_APP_ID = ca-app-pub-6700526102533982~4927819501
