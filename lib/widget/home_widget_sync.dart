@@ -1,7 +1,7 @@
 /// Home screen widget ("අද"): the app writes the next 7 days into the
 /// widget's storage, one set of keys per date, so the widget shows the
 /// right day even if the app is not opened for a few days. The Android
-/// side is android/app/src/main/kotlin/lk/hadahana/hadahana/TodayWidget.kt;
+/// side is android/app/src/main/kotlin/lk/lagnachat/app/TodayWidget.kt;
 /// the iPhone side is a WidgetKit extension (docs/ios/TodayWidget.swift,
 /// added in Xcode, see docs/ios/IOS_BUILD.md). Both read the same keys.
 library;
@@ -67,12 +67,12 @@ List<WidgetDay> widgetDays({
   return out;
 }
 
-const _androidWidget = 'lk.hadahana.hadahana.TodayWidget';
+const _androidWidget = 'lk.lagnachat.app.TodayWidget';
 
 /// iPhone: the widget extension's `kind` and the App Group both the app and
 /// the widget belong to (set in Xcode > Signing & Capabilities).
 const iosWidgetKind = 'TodayWidget';
-const iosAppGroup = 'group.lk.hadahana.hadahana';
+const iosAppGroup = 'group.lk.lagnachat.app';
 
 /// Writes the days and asks Android / iOS to redraw the widget. Does
 /// nothing elsewhere. On an iPhone without the widget extension the writes

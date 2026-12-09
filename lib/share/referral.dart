@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../coins/coin_wallet.dart';
 
-const String appPackage = 'lk.hadahana.hadahana';
+const String appPackage = 'lk.lagnachat.app';
 const String playStoreUrl = 'https://play.google.com/store/apps/details?id=$appPackage';
 
 /// The App Store id (the number in the App Store link, e.g. 6739012345).

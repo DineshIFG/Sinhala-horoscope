@@ -1,4 +1,4 @@
-package lk.hadahana.hadahana
+package lk.lagnachat.app
 
 import io.flutter.embedding.android.FlutterActivity
 

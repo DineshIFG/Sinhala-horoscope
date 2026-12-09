@@ -64,7 +64,7 @@ App Store ekata danna welawa enakota section 1 + 3 (paid account, `ios-release` 
    - Platform: iOS
    - Name: `LagnaChat: Horoscope, Porondam` (30 characters max, kalin kenek gaththa nam wenas karanna)
    - Primary language: English (U.K.) (Sinhala App Store eke naha; Tamil thiyenawa)
-   - Bundle ID: `lk.hadahana.hadahana` (list eke naththam developer.apple.com → Identifiers → + eken hadanna)
+   - Bundle ID: `lk.lagnachat.app` (list eke naththam developer.apple.com → Identifiers → + eken hadanna)
    - SKU: `lagnachat-ios`
 3. App eka hadapu gaman **App Information → Apple ID** (ankayak, ude `6739012345` wage) copy karaganna.
    Eka `lib/share/referral.dart` eke `appStoreId = ''` ekata danna. Ethakota iPhone eken share
@@ -86,7 +86,7 @@ Xcode eke:
 1. Left side **Runner** → TARGETS **Runner** → **Signing & Capabilities**
    - "Automatically manage signing" tick
    - Team: oyage Apple Developer team eka
-   - Bundle Identifier: `lk.hadahana.hadahana`
+   - Bundle Identifier: `lk.lagnachat.app`
 2. Phone eka USB eken gahala, `flutter run --release` (phone eke Settings → Privacy → Developer Mode on karanna)
 3. Test karanna (yata checklist eka).
 4. Upload:
@@ -100,7 +100,7 @@ Xcode eke:
 ### Home screen widget eka (optional, Mac eke Xcode eken witharai)
 
 `docs/ios/TodayWidget.swift` file eke uda steps 5 thiyenawa (Widget Extension target ekak hadala,
-App Group `group.lk.hadahana.hadahana` Runner ekatai widget ekatai dekatama danna). Dart side eka
+App Group `group.lk.lagnachat.app` Runner ekatai widget ekatai dekatama danna). Dart side eka
 lasthi. Widget eka nathuwath app eka hondata wada.
 
 ## 3. Mac nathuwa: Codemagic
@@ -113,14 +113,14 @@ lasthi. Widget eka nathuwath app eka hondata wada.
    - Name: `hadahana-asc` (repo eke `codemagic.yaml` eke thiyena namama)
    - Issuer ID, Key ID, `.p8` file eka danna.
 4. Codemagic → **Team settings → Code signing identities → iOS certificates → Generate certificate**
-   (Apple Distribution). Passe **iOS provisioning profiles → Fetch profiles** (App Store, `lk.hadahana.hadahana`).
+   (Apple Distribution). Passe **iOS provisioning profiles → Fetch profiles** (App Store, `lk.lagnachat.app`).
 5. Repo eke `codemagic.yaml` eke `APP_STORE_APPLE_ID: "0000000000"` wenuwata section 1 eke Apple ID ankaya danna, commit + push.
 6. Codemagic eke app eka → **Start new build** → workflow `ios-release`. Hari giyoth build eka
    TestFlight ekata yanawa (~20-30 min).
 7. Oyage iPhone eke **TestFlight** app eka install karala test karanna.
 
 Widget extension eka add karoth eekata wenama provisioning profile ekak oni
-(`lk.hadahana.hadahana.TodayWidget`); step 4 dima ekath fetch karanna.
+(`lk.lagnachat.app.TodayWidget`); step 4 dima ekath fetch karanna.
 
 ## 4. Test checklist (iPhone eke)
 

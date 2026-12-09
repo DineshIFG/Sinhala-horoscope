@@ -41,7 +41,7 @@ workflows:
       xcode: latest
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: lk.hadahana.hadahana
+        bundle_identifier: lk.lagnachat.app
       vars:
         # The app's Apple ID: App Store Connect > the app > App Information
         # > "Apple ID" (a number like 6739012345).

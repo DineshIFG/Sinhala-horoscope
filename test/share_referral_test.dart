@@ -15,7 +15,7 @@ void main() {
     await Referral.instance.load();
     final code = Referral.instance.code;
     expect(code.length, 6);
-    expect(Referral.instance.link, contains('id=lk.hadahana.hadahana'));
+    expect(Referral.instance.link, contains('id=lk.lagnachat.app'));
     expect(Referral.instance.link, contains('referrer=ref%3D$code'));
     expect(Referral.codeIn('ref=ABC234'), 'ABC234');
     expect(Referral.codeIn('utm_source=google-play&utm_medium=organic'), isNull);

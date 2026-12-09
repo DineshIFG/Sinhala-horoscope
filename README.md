@@ -54,7 +54,7 @@ On web you can open a chart directly from the URL:
 
 ## iPhone (iOS)
 
-The iOS project is ready (bundle id `lk.hadahana.hadahana`, iPhone only, iOS 15+,
+The iOS project is ready (bundle id `lk.lagnachat.app`, iPhone only, iOS 15+,
 Swift Package Manager, AdMob TEST ids for iOS, notification / ATT / photo strings in
 `ios/Runner/Info.plist`). Building needs a Mac or Codemagic (`codemagic.yaml`).
 Steps, App Store privacy answers and the release checklist: `docs/ios/IOS_BUILD.md`.
