@@ -132,16 +132,20 @@ Widget extension eka add karoth eekata wenama provisioning profile ekak oni
 - [ ] PDF eka hadala share / print karanna puluwan
 - [ ] Settings eke bhasha maru karaddi okkoma wenas wenawa
 
-## 5. Release ekata kalin (TEST ids maru karanna)
+## 5. AdMob ids (iOS)
 
-AdMob eke **iOS app ekak wenama** hadanna (Android app id eka iOS walata wada naha):
+AdMob eke iOS app eka (LagnaChat, `lk.lagnachat.app`) hadala real ids dala thiyenawa.
+**Release build** eke real ids, **debug build** eke Google TEST ids:
 
-| Mokakda | File eka | Dan thiyena TEST eka |
-| --- | --- | --- |
-| AdMob iOS app id | `ios/Runner/Info.plist` → `GADApplicationIdentifier` | `ca-app-pub-3940256099942544~1458002511` |
-| Banner | `lib/ads/ad_service.dart` → `iosBanner` | `.../2934735716` |
-| Interstitial | `iosInterstitial` | `.../4411468910` |
-| Rewarded | `iosRewarded` | `.../1712485313` |
+| Mokakda | File eka | Release (real) | Debug (TEST) |
+| --- | --- | --- | --- |
+| AdMob iOS app id | `ios/Flutter/Release.xcconfig` / `Debug.xcconfig` → `GAD_APP_ID` (Info.plist eka `$(GAD_APP_ID)` gannawa) | `~4927819501` | `~1458002511` |
+| Banner | `lib/ads/ad_service.dart` → `iosRealBanner` | `.../7515947681` | `.../2934735716` |
+| Interstitial | `iosRealInterstitial` | `.../8170553802` | `.../4411468910` |
+| Rewarded | `iosRealRewarded` | `.../6011294325` | `.../1712485313` |
+
+Codemagic `flutter build ios --release --no-codesign` kiyanne release build ekak, e nisa
+e ipa eke **real ads** pennanawa.
 
 Wedagath: oyage real ads oyama click karanna epa (AdMob account eka ban wenna puluwan).
 Test karaddi AdMob eke oyage phone eka "test device" ekak widiyata add karanna.

@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+
+// AdMob app id: Google's TEST id for debug builds (no real ads while developing).
+GAD_APP_ID = ca-app-pub-3940256099942544~1458002511
