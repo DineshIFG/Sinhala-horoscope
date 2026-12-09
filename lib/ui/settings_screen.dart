@@ -220,7 +220,7 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('Licences'),
-            subtitle: Text(tr('Swiss Ephemeris © Astrodienst AG (AGPL). ස්ථාන දත්ත: GeoNames (CC BY 4.0).', 'Swiss Ephemeris © Astrodienst AG (AGPL). Place data: GeoNames (CC BY 4.0).', 'Swiss Ephemeris © Astrodienst AG (AGPL). இட தரவு: GeoNames (CC BY 4.0).')),
+            subtitle: Text(tr('Swiss Ephemeris © Astrodienst AG (AGPL). ස්ථාන දත්ත: GeoNames (CC BY 4.0), madurapa/sri-lanka-provinces-districts-cities (MIT).', 'Swiss Ephemeris © Astrodienst AG (AGPL). Place data: GeoNames (CC BY 4.0), madurapa/sri-lanka-provinces-districts-cities (MIT).', 'Swiss Ephemeris © Astrodienst AG (AGPL). இட தரவு: GeoNames (CC BY 4.0), madurapa/sri-lanka-provinces-districts-cities (MIT).')),
             onTap: () => showLicensePage(context: context, applicationName: appName),
           ),
         ]),
