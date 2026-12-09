@@ -34,7 +34,7 @@ class NotifyPerson {
 
   String get title {
     final name = h.input.name;
-    if (label == null) return name.isEmpty ? tr('ඔබේ', 'Your', 'உங்கள்') : tr('$name ගේ', '$name\'s', '$name -');
+    if (label == null) return name.isEmpty ? tr('ඔයාගේ', 'Your', 'உங்கள்') : tr('$name ගේ', '$name\'s', '$name -');
     return name.isEmpty ? tr('$label ගේ', '$label\'s', '$label -') : tr('$label ($name) ගේ', '$label ($name):', '$label ($name) -');
   }
 }
@@ -127,7 +127,7 @@ List<PlannedNotification> planNotifications({
         id: 500 + k,
         at: at,
         title: tr('අද ${people[k].title} උපන්දිනය 🎂', '${people[k].title} birthday today 🎂', 'இன்று ${people[k].title} பிறந்தநாள் 🎂'),
-        body: tr('සුබ උපන්දිනයක්! වයස $age යි. ලබන අවුරුද්ද කොහොමද කියලා app එකේ "ලබන වසර" කොටසේ බලන්න.',
+        body: tr('සුබ උපන්දිනයක්! වයස $age යි. ලබන අවුරුද්ද කොහොමද කියලා app එකේ "ලබන අවුරුද්ද" කොටසේ බලන්න.',
             'Happy birthday! Turning $age. See how the coming year looks in the "Year ahead" part of the app.',
             'பிறந்தநாள் வாழ்த்துகள்! வயது $age. வரும் ஆண்டு எப்படி என்று app-இல் "வரும் ஆண்டு" பகுதியில் பாருங்கள்.'),
       ));

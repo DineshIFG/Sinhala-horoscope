@@ -27,15 +27,22 @@ import 'extras_widgets.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
 import '../i18n/plain.dart';
+import '../app_info.dart';
 
 String _date(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class ResultScreen extends StatefulWidget {
-  const ResultScreen({super.key, required this.horoscope, this.profile});
+  const ResultScreen({super.key, required this.horoscope, this.profile, this.initialTab = 0, this.initialGroup});
 
   final Horoscope horoscope;
   final Profile? profile;
+
+  /// Tab to open first (0 chart ... 3 palapala, 5 questions).
+  final int initialTab;
+
+  /// Palapala part to show first (from the questions page).
+  final PalapalaGroup? initialGroup;
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -43,7 +50,7 @@ class ResultScreen extends StatefulWidget {
 
 class _ResultScreenState extends State<ResultScreen> {
   late final List<PalapalaSection> _sections;
-  final _group = ValueNotifier(PalapalaGroup.general);
+  late final _group = ValueNotifier(widget.initialGroup ?? PalapalaGroup.general);
 
   @override
   void initState() {
@@ -69,6 +76,7 @@ class _ResultScreenState extends State<ResultScreen> {
     final scheme = Theme.of(context).colorScheme;
     return DefaultTabController(
       length: 6,
+      initialIndex: widget.initialTab,
       child: Scaffold(
         appBar: AppBar(title: Text(title), actions: [
           const CoinChip(),
@@ -104,10 +112,10 @@ class _ResultScreenState extends State<ResultScreen> {
                   tabs: [
                     Tab(text: tr('කේන්දරය', 'Chart', 'ஜாதகக் கட்டம்'), height: 38),
                     Tab(text: tr('ග්‍රහයෝ', 'Planets', 'கிரகங்கள்'), height: 38),
-                    Tab(text: tr('කාල (දශා)', 'Dasha', 'தசை'), height: 38),
+                    Tab(text: tr('ජීවිත කාල', 'Life periods', 'தசை காலங்கள்'), height: 38),
                     Tab(text: tr('පලාපල', 'Forecast', 'பலன்கள்'), height: 38),
-                    Tab(text: tr('ලබන වසර', 'Next year', 'அடுத்த ஆண்டு'), height: 38),
-                    const Tab(text: chatTabLabel, height: 38),
+                    Tab(text: tr('ලබන අවුරුද්ද', 'Year ahead', 'வரும் ஆண்டு'), height: 38),
+                    Tab(text: tr(chatTabLabel, 'Ask', 'கேள்விகள்'), height: 38),
                   ],
                 ),
               ),
@@ -301,7 +309,7 @@ class _ChartTabState extends State<_ChartTab> {
           XFile.fromData(data!.buffer.asUint8List(), mimeType: 'image/png', name: '$name-kendaraya.png'),
         ],
         fileNameOverrides: ['$name-kendaraya.png'],
-        text: tr('$name ගේ කේන්දරය · LagnaChat app', 'Chart of $name · LagnaChat app', '$name ஜாதகம் · LagnaChat app'),
+        text: tr('$name ගේ කේන්දරය · $appName app', 'Chart of $name · $appName app', '$name ஜாதகம் · $appName app'),
         sharePositionOrigin: origin,
       ));
     } catch (e, st) {
@@ -389,7 +397,7 @@ class _ChartTabState extends State<_ChartTab> {
                       textAlign: TextAlign.center,
                       style: small,
                     ),
-                    Text('LagnaChat', style: small?.copyWith(color: scheme.outline, fontSize: 10)),
+                    Text(appName, style: small?.copyWith(color: scheme.outline, fontSize: 10)),
                   ]),
                 ),
               ),

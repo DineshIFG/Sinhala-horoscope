@@ -160,12 +160,12 @@ DailyReading dailyPersonal(Horoscope h, int moonRashi, int moonNakath) {
   final (_, good) = _tara[t - 1];
   final stars = (base.stars + (good == true ? 1 : good == false ? -1 : 0)).clamp(1, 5);
   final line = switch (good) {
-    true => tr('අද නැකත ඔබේ උපන් නැකතට ගැළපෙනවා. හොඳ දවසක්.', 'Today\'s star suits your birth star. A good day.',
+    true => tr('අද නැකත ඔයාගේ උපන් නැකතට ගැළපෙනවා. හොඳ දවසක්.', 'Today\'s star suits your birth star. A good day.',
         'இன்றைய நட்சத்திரம் உங்கள் ஜன்ம நட்சத்திரத்துக்கு ஏற்றது. நல்ல நாள்.'),
-    false => tr('අද නැකත ඔබේ උපන් නැකතට ගැළපෙන්නේ නැහැ. වැදගත් වැඩ පුළුවන් නම් වෙන දවසකට දාන්න.',
+    false => tr('අද නැකත ඔයාගේ උපන් නැකතට ගැළපෙන්නේ නැහැ. වැදගත් වැඩ පුළුවන් නම් වෙන දවසකට දාන්න.',
         'Today\'s star does not suit your birth star. Move important work to another day if you can.',
         'இன்றைய நட்சத்திரம் உங்கள் நட்சத்திரத்துக்கு ஏற்றதல்ல. முக்கிய காரியங்களை முடிந்தால் வேறு நாளுக்கு மாற்றுங்கள்.'),
-    null => tr('අද ඔබේ උපන් නැකත යෙදෙන දවසයි. සිත සන්සුන්ව තියාගන්න.', 'Today is your birth star day. Keep calm.',
+    null => tr('අද ඔයාගේ උපන් නැකත යෙදෙන දවසයි. සිත සන්සුන්ව තියාගන්න.', 'Today is your birth star day. Keep calm.',
         'இன்று உங்கள் ஜன்ம நட்சத்திர நாள். மனதை அமைதியாக வைத்திருங்கள்.'),
   };
   return DailyReading(

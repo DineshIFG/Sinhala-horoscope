@@ -10,6 +10,7 @@ import 'theme.dart';
 import '../i18n/lang.dart';
 import 'look.dart';
 import '../share/share_card.dart';
+import '../app_info.dart';
 
 /// Backup (export / import) and about / licences.
 class SettingsScreen extends StatelessWidget {
@@ -44,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
           key: const Key('invite'),
           leading: const Icon(Icons.group_add_outlined),
           title: Text(tr('යාළුවන්ට කියන්න', 'Invite friends', 'நண்பர்களை அழைக்கவும்')),
-          subtitle: Text(tr('Share කළාම ඔබට කාසි ${CoinRules.shareBonus} (දවසට ${CoinRules.sharesPerDay} පාරක්). ඔබේ link එකෙන් install කරන යාළුවාට කාසි ${CoinRules.friendBonus}.',
+          subtitle: Text(tr('Share කළාම ඔයාට කාසි ${CoinRules.shareBonus} (දවසට ${CoinRules.sharesPerDay} පාරක්). ඔයාගේ link එකෙන් install කරන යාළුවාට කාසි ${CoinRules.friendBonus}.',
               'Share and get ${CoinRules.shareBonus} coins (${CoinRules.sharesPerDay} times a day). A friend who installs from your link gets ${CoinRules.friendBonus} coins.',
               'பகிர்ந்தால் ${CoinRules.shareBonus} நாணயங்கள். உங்கள் இணைப்பில் நிறுவும் நண்பருக்கு ${CoinRules.friendBonus} நாணயங்கள்.')),
           trailing: const Icon(Icons.share),
@@ -124,7 +125,7 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile(
                 key: const Key('notify_daily'),
                 secondary: const Icon(Icons.notifications_outlined),
-                title: Text(tr('උදේ පලාපල', 'Morning forecast', 'காலை பலன்')),
+                title: Text(tr('උදේට අද දවස ගැන පණිවිඩය', 'Morning forecast', 'காலை பலன்')),
                 subtitle: Text(tr('හැමදාම උදේ ${n.hour.toString().padLeft(2, '0')}:00 ට පළමු හඳහනේ අද පලාපල', 'Every morning at ${n.hour.toString().padLeft(2, '0')}:00, today for your first chart', 'தினமும் காலை ${n.hour.toString().padLeft(2, '0')}:00 மணிக்கு முதல் ஜாதகத்தின் இன்றைய பலன்')),
                 value: n.daily,
                 onChanged: (v) => set(daily: v),
@@ -175,7 +176,7 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.upload_outlined),
             title: const Text('Backup (export)'),
-            subtitle: Text(tr('හඳහන් සියල්ල JSON ලෙස copy කරන්න', 'Copy all charts as JSON', 'எல்லா ஜாதகங்களையும் JSON ஆக நகலெடு')),
+            subtitle: Text(tr('හඳහන් ඔක්කොම backup එකක් විදියට copy කරන්න', 'Copy all charts as JSON', 'எல்லா ஜாதகங்களையும் JSON ஆக நகலெடு')),
             onTap: () async {
               await Clipboard.setData(ClipboardData(text: store.exportJson()));
               if (context.mounted) {
@@ -189,7 +190,7 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.download_outlined),
             title: const Text('Restore (import)'),
-            subtitle: Text(tr('කලින් copy කළ JSON එක paste කරන්න', 'Paste the JSON you copied before', 'முன்பு நகலெடுத்த JSON-ஐ ஒட்டுங்கள்')),
+            subtitle: Text(tr('කලින් copy කරපු backup එක paste කරන්න', 'Paste the JSON you copied before', 'முன்பு நகலெடுத்த JSON-ஐ ஒட்டுங்கள்')),
             onTap: () => _import(context),
           ),
         ]),
@@ -200,7 +201,7 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.lock_outline),
             title: Text(tr('පෞද්ගලිකත්වය', 'Privacy', 'தனியுரிமை')),
-            subtitle: Text(tr('උපන් විස්තර මෙම දුරකථනයේ පමණක් සුරැකේ. කිසිම සේවාදායකයකට යවන්නේ නැත.', 'Birth details are saved only on this phone. Nothing is sent to any server.', 'பிறப்பு விவரங்கள் இந்த தொலைபேசியில் மட்டுமே சேமிக்கப்படும். எந்த சேவையகத்திற்கும் அனுப்பப்படாது.')),
+            subtitle: Text(tr('උපන් විස්තර තියෙන්නේ මේ phone එකේ විතරයි. කිසිම තැනකට යවන්නේ නැහැ.', 'Birth details are saved only on this phone. Nothing is sent to any server.', 'பிறப்பு விவரங்கள் இந்த தொலைபேசியில் மட்டுமே சேமிக்கப்படும். எந்த சேவையகத்திற்கும் அனுப்பப்படாது.')),
           ),
           const Divider(height: 1),
           ListTile(
@@ -220,7 +221,7 @@ class SettingsScreen extends StatelessWidget {
             leading: const Icon(Icons.info_outline),
             title: const Text('Licences'),
             subtitle: Text(tr('Swiss Ephemeris © Astrodienst AG (AGPL). ස්ථාන දත්ත: GeoNames (CC BY 4.0).', 'Swiss Ephemeris © Astrodienst AG (AGPL). Place data: GeoNames (CC BY 4.0).', 'Swiss Ephemeris © Astrodienst AG (AGPL). இட தரவு: GeoNames (CC BY 4.0).')),
-            onTap: () => showLicensePage(context: context, applicationName: 'LagnaChat'),
+            onTap: () => showLicensePage(context: context, applicationName: appName),
           ),
         ]),
       ),

@@ -59,6 +59,12 @@ class NotifyService extends ChangeNotifier {
     _ready = true;
   }
 
+  /// Asks the phone for permission to show notifications (Android 13+ and
+  /// iPhone). Used by the "how to start" guide.
+  Future<void> askPermission() async {
+    if (_ready) await _askPermission();
+  }
+
   Future<void> _askPermission() async {
     await _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()

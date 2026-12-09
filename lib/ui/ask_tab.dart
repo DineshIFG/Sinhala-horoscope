@@ -15,13 +15,17 @@ class _Message {
 /// Offline chat: the user asks about one part of their chart and gets a
 /// short answer built from [sections].
 class AskTab extends StatefulWidget {
-  const AskTab({super.key, required this.sections, required this.name, required this.onMore});
+  const AskTab({super.key, required this.sections, required this.name, required this.onMore, this.beforeFirstAsk});
 
   final List<PalapalaSection> sections;
   final String name;
 
   /// Opens the full palapala for a group.
   final void Function(PalapalaGroup) onMore;
+
+  /// Runs once before the first answer (the daily free-chart / coin check
+  /// when the questions page is opened from home). False = no answer.
+  final Future<bool> Function()? beforeFirstAsk;
 
   @override
   State<AskTab> createState() => _AskTabState();
@@ -45,7 +49,13 @@ class _AskTabState extends State<AskTab> with AutomaticKeepAliveClientMixin {
     super.dispose();
   }
 
-  void _ask(String text, ChatIntent? intent) {
+  bool _allowed = false;
+
+  Future<void> _ask(String text, ChatIntent? intent) async {
+    if (!_allowed && widget.beforeFirstAsk != null) {
+      if (!await widget.beforeFirstAsk!() || !mounted) return;
+    }
+    _allowed = true;
     final a = answerFor(intent, widget.sections);
     setState(() {
       _messages

@@ -64,7 +64,7 @@ void main() {
     expect(started, 1);
     expect(find.byType(LanguagePickScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('ஜாதகங்கள்'), findsOneWidget); // "Charts" tab in Tamil
+    expect(find.text('குடும்பம்'), findsOneWidget); // "Family" tab in Tamil
 
     final p = await SharedPreferences.getInstance();
     expect(p.getString('app_lang'), 'ta');

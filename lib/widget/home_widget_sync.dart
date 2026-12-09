@@ -51,7 +51,7 @@ List<WidgetDay> widgetDays({
     String title;
     if (h != null) {
       final r = dailyPersonal(h, rashiOf(moon), nakathOf(moon));
-      final name = h.input.name.isEmpty ? tr('ඔබ', 'You', 'நீங்கள்') : h.input.name;
+      final name = h.input.name.isEmpty ? tr('ඔයා', 'You', 'நீங்கள்') : h.input.name;
       title = '$name  ${'★' * r.stars}${'☆' * (5 - r.stars)}';
     } else {
       title = tr('${nakathL[nakathOf(moon)]} නැකත', 'Star: ${nakathL[nakathOf(moon)]}', 'நட்சத்திரம்: ${nakathL[nakathOf(moon)]}');

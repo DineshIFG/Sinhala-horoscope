@@ -102,7 +102,7 @@ class _YearAheadTabState extends State<YearAheadTab> {
         return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           _ApalaCard(periods: _apala, now: widget.from ?? DateTime.now().toUtc()),
           const SizedBox(height: 8),
-          Text(tr('ඊළඟ මාස 12 (ග්‍රහයන් දැන් අහසේ ගමන් කරන තැන් හා ඔබේ දශාව අනුව)', 'Next 12 months (from the transits of Saturn, Jupiter, Rahu, Mars, Sun and the dasha)', 'அடுத்த 12 மாதங்கள் (சனி, குரு, ராகு, செவ்வாய், சூரியன் கோசாரம் மற்றும் தசை அடிப்படையில்)'), style: small),
+          Text(tr('ඊළඟ මාස 12 (ග්‍රහයන් දැන් අහසේ ගමන් කරන තැන් හා ඔයාගේ දශාව අනුව)', 'Next 12 months (from the transits of Saturn, Jupiter, Rahu, Mars, Sun and the dasha)', 'அடுத்த 12 மாதங்கள் (சனி, குரு, ராகு, செவ்வாய், சூரியன் கோசாரம் மற்றும் தசை அடிப்படையில்)'), style: small),
           const SizedBox(height: 8),
           _MonthCard(month: y.months.first),
           if (full) ...[

@@ -67,7 +67,7 @@ Future<void> _watchAd(BuildContext context) async {
     return;
   }
   final got = await wallet.rewardAd();
-  messenger.showSnackBar(SnackBar(content: Text(tr('කාසි $got ක් ලැබුණා! දැන් ඔබට කාසි ${wallet.balance} යි.', 'You got $got coins! You now have ${wallet.balance} coins.', '$got நாணயங்கள் கிடைத்தன! இப்போது உங்களிடம் ${wallet.balance} நாணயங்கள்.'))));
+  messenger.showSnackBar(SnackBar(content: Text(tr('කාසි $got ක් ලැබුණා! දැන් ඔයාට කාසි ${wallet.balance} යි.', 'You got $got coins! You now have ${wallet.balance} coins.', '$got நாணயங்கள் கிடைத்தன! இப்போது உங்களிடம் ${wallet.balance} நாணயங்கள்.'))));
 }
 
 Widget _rulesText(BuildContext context) => Text(
@@ -166,7 +166,7 @@ Future<bool> ensureUnlocked(
                 textAlign: TextAlign.center,
                 style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(tr('කාසි $cost යි. ඔබ ළඟ කාසි ${wallet.balance} යි. එක පාරක් unlock කළාම ආයෙ ගෙවන්න ඕනෑ නැහැ.', 'It costs $cost coins. You have ${wallet.balance}. Once unlocked, you never pay again.', 'இதற்கு $cost நாணயங்கள். உங்களிடம் ${wallet.balance} உள்ளன. ஒருமுறை திறந்தால் மீண்டும் செலுத்த வேண்டியதில்லை.'),
+            Text(tr('කාසි $cost යි. ඔයා ළඟ කාසි ${wallet.balance} යි. එක පාරක් unlock කළාම ආයෙ ගෙවන්න ඕනෑ නැහැ.', 'It costs $cost coins. You have ${wallet.balance}. Once unlocked, you never pay again.', 'இதற்கு $cost நாணயங்கள். உங்களிடம் ${wallet.balance} உள்ளன. ஒருமுறை திறந்தால் மீண்டும் செலுத்த வேண்டியதில்லை.'),
                 textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -263,7 +263,7 @@ Future<bool> ensureChartView(BuildContext context, String id, {String name = ''}
                     }
                   : null,
               icon: const Icon(Icons.monetization_on_outlined),
-              label: Text(tr('කාසි ${CoinRules.viewCost} දෙන්න (ඔබ ළඟ ${wallet.balance})', 'Pay ${CoinRules.viewCost} coins (you have ${wallet.balance})', '${CoinRules.viewCost} நாணயங்கள் (உங்களிடம் ${wallet.balance})')),
+              label: Text(tr('කාසි ${CoinRules.viewCost} දෙන්න (ඔයා ළඟ ${wallet.balance})', 'Pay ${CoinRules.viewCost} coins (you have ${wallet.balance})', '${CoinRules.viewCost} நாணயங்கள் (உங்களிடம் ${wallet.balance})')),
             ),
           ]),
         );

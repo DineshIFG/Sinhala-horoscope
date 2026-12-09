@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// App name under the icon and on the home-screen widget: read from
+// lib/app_info.dart, so the name is changed in one place (see that file).
+val appName: String = Regex("""appName\s*=\s*'([^']+)'""")
+    .find(rootProject.file("../lib/app_info.dart").readText())
+    ?.groupValues?.get(1) ?: "LagnaChat"
+
 android {
     namespace = "lk.lagnachat.app"
     compileSdk = 37 // flutter_local_notifications needs 37 (targetSdk stays 36)
@@ -31,6 +37,7 @@ android {
         // AdMob app id: Google's TEST id for debug/profile builds, so no real
         // ad is ever shown while developing. Release uses ours (below).
         manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        manifestPlaceholders["appName"] = appName
     }
 
     buildTypes {

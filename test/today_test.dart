@@ -76,11 +76,13 @@ void main() {
         ),
       ),
     ));
-    expect(find.byKey(const Key('litha')), findsOneWidget);
-    expect(find.byKey(const Key('open_avurudu')), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const Key('personal_day')), 200);
+    // The person's own day comes first, then the almanac.
     expect(find.byKey(const Key('personal_day')), findsOneWidget);
-    expect(find.text('Nimal ගේ අද'), findsOneWidget);
+    expect(find.text('Nimal ගේ අද දවස'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('litha')), 200);
+    expect(find.byKey(const Key('litha')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('open_avurudu')), 200);
+    expect(find.byKey(const Key('open_avurudu')), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('next_day')), -200);
     await tester.tap(find.byKey(const Key('next_day')));
     await tester.pump();

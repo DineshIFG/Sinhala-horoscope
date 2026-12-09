@@ -28,7 +28,7 @@ class TodayWidget : HomeWidgetProvider() {
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.today_widget).apply {
                 if (head == null) {
-                    setTextViewText(R.id.widget_head, "LagnaChat")
+                    setTextViewText(R.id.widget_head, context.applicationInfo.loadLabel(context.packageManager))
                     setTextViewText(R.id.widget_title, "අද පලාපල බලන්න app එක open කරන්න")
                     setViewVisibility(R.id.widget_rahu, View.GONE)
                     setViewVisibility(R.id.widget_tip, View.GONE)

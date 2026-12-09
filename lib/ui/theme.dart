@@ -27,7 +27,8 @@ ThemeData buildTheme(Brightness b, {AppPalette? palette, TextSize? text}) {
     primaryTextTheme: Typography.englishLike2021.merge(plain.primaryTextTheme).apply(fontSizeFactor: size.factor),
   );
   return base.copyWith(
-    visualDensity: VisualDensity.compact,
+    // Softer, roomier look: normal touch sizes, rounder cards.
+    visualDensity: VisualDensity.standard,
     scaffoldBackgroundColor: b == Brightness.light ? const Color(0xFFF6F7FB) : scheme.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -43,10 +44,10 @@ ThemeData buildTheme(Brightness b, {AppPalette? palette, TextSize? text}) {
       elevation: 0,
       color: b == Brightness.light ? Colors.white : scheme.surfaceContainer,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.35)),
       ),
-      margin: const EdgeInsets.symmetric(vertical: 5),
+      margin: const EdgeInsets.symmetric(vertical: 6),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -70,8 +71,23 @@ ThemeData buildTheme(Brightness b, {AppPalette? palette, TextSize? text}) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: b == Brightness.light ? Colors.white : scheme.surfaceContainer,
       indicatorColor: scheme.primaryContainer,
+      height: 68,
+      // Five tabs: keep labels small so "ප්‍රශ්න අහන්න" fits.
       labelTextStyle: WidgetStatePropertyAll(
-        base.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+        base.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+      ),
+    ),
+    listTileTheme: const ListTileThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(46),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
   );
