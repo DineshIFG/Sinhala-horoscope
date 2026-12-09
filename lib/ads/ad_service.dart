@@ -6,11 +6,7 @@
 /// never see or click a real ad while developing (AdMob can ban the
 /// account for that). The AdMob *app* id is picked the same way in
 /// android/app/build.gradle.kts (Android) and is in ios/Runner/Info.plist
-/// (iOS).
-///
-/// iOS: real ad units are not created yet, so iOS stays on TEST ids even
-/// in release. Fill [AdIds.iosReal*] (and the app id in Info.plist) when
-/// the iOS app is added in AdMob.
+/// (iOS, via GAD_APP_ID in ios/Flutter/Debug.xcconfig and Release.xcconfig).
 library;
 
 import 'dart:async';
@@ -42,10 +38,14 @@ class AdIds {
       'ca-app-pub-3940256099942544/1033173712';
   static const androidTestRewarded = 'ca-app-pub-3940256099942544/5224354917';
 
-  // iOS, real: not created in AdMob yet. Empty = use the TEST id.
-  static const iosRealBanner = '';
-  static const iosRealInterstitial = '';
-  static const iosRealRewarded = '';
+  // iOS, real (AdMob app "LagnaChat" iOS, lk.lagnachat.app,
+  // app id ca-app-pub-6700526102533982~4927819501).
+  static const iosRealBanner =
+      'ca-app-pub-6700526102533982/7515947681'; // Home Banner
+  static const iosRealInterstitial =
+      'ca-app-pub-6700526102533982/8170553802'; // Result Interstitial
+  static const iosRealRewarded =
+      'ca-app-pub-6700526102533982/6011294325'; // Coins Rewarded
 
   // iOS, Google TEST ids.
   static const iosTestBanner = 'ca-app-pub-3940256099942544/2934735716';

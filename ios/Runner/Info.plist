@@ -22,7 +22,7 @@
 		</array>
 		<!-- Google's TEST AdMob app id for iOS. Replace with your own iOS app id from AdMob for the App Store build. -->
 		<key>GADApplicationIdentifier</key>
-		<string>ca-app-pub-3940256099942544~1458002511</string>
+		<string>$(GAD_APP_ID)</string>
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
 		<key>NSPhotoLibraryAddUsageDescription</key>

@@ -24,11 +24,19 @@ void main() {
     expect(AdIds.interstitial, 'ca-app-pub-6700526102533982/6055913391');
   });
 
-  test('iOS stays on TEST ids until iOS ad units exist', () {
-    AdIds.useReal = true;
+  test('debug and test builds use Google TEST ids on iOS', () {
+    expect(AdIds.useReal, isFalse);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     expect(AdIds.rewarded, AdIds.iosTestRewarded);
     expect(AdIds.banner, AdIds.iosTestBanner);
     expect(AdIds.interstitial, AdIds.iosTestInterstitial);
+  });
+
+  test('release on iOS uses the real LagnaChat iOS ids', () {
+    AdIds.useReal = true;
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(AdIds.rewarded, 'ca-app-pub-6700526102533982/6011294325');
+    expect(AdIds.banner, 'ca-app-pub-6700526102533982/7515947681');
+    expect(AdIds.interstitial, 'ca-app-pub-6700526102533982/8170553802');
   });
 }
