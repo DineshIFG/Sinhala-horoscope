@@ -14,6 +14,7 @@ import 'theme.dart';
 import 'today_screen.dart';
 import 'ask_tab.dart';
 import 'muhurta_screen.dart';
+import 'palm_screen.dart';
 import 'start_guide.dart';
 import '../chat/answers_si.dart';
 import '../data/relation.dart';
@@ -326,6 +327,8 @@ class _QuickActions extends StatelessWidget {
       (Icons.event_available, tr('හොඳ වෙලාවක් හොයන්න', 'Find a good time', 'நல்ல நேரம் தேடுங்கள்'),
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MuhurtaScreen()))),
       (Icons.calendar_month_outlined, tr('ලබන අවුරුද්ද', 'The year ahead', 'வரும் ஆண்டு'), () => openResult(context, profile, tab: 4)),
+      (Icons.back_hand_outlined, tr('අත් රේඛා බලමු', 'Read my palm', 'கைரேகை பார்ப்போம்'),
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PalmHomeScreen(profile: profile)))),
     ];
     return GridView.count(
       crossAxisCount: 2,
