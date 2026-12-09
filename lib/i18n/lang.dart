@@ -3,6 +3,8 @@
 /// palapala text stays in Sinhala.
 library;
 
+import 'dart:ui' show Locale, PlatformDispatcher;
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,13 +23,22 @@ class LangController extends ChangeNotifier {
   LangController._();
   static final LangController instance = LangController._();
   static const _key = 'app_lang';
+  static const _kChosen = 'lang_chosen';
 
   Lang _lang = Lang.si;
   Lang get lang => _lang;
 
+  bool _chosen = true;
+
+  /// False on the very first start, until the user picks a language on the
+  /// first-launch screen. Users who already set a language count as chosen.
+  bool get chosen => _chosen;
+
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
-    _lang = Lang.values.where((l) => l.name == p.getString(_key)).firstOrNull ?? Lang.si;
+    final saved = Lang.values.where((l) => l.name == p.getString(_key)).firstOrNull;
+    _chosen = (p.getBool(_kChosen) ?? false) || saved != null;
+    _lang = saved ?? (_chosen ? Lang.si : deviceLang());
     notifyListeners();
   }
 
@@ -37,8 +48,31 @@ class LangController extends ChangeNotifier {
     await (await SharedPreferences.getInstance()).setString(_key, l.name);
   }
 
+  /// Saves the language picked on the first-launch screen; the app then
+  /// moves on to the home screen.
+  Future<void> choose(Lang l) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_key, l.name);
+    await p.setBool(_kChosen, true);
+    _lang = l;
+    _chosen = true;
+    notifyListeners();
+  }
+
+  /// The phone's own language if the app has it, else Sinhala.
+  static Lang deviceLang([List<Locale>? locales]) {
+    for (final loc in locales ?? PlatformDispatcher.instance.locales) {
+      final l = Lang.values.where((l) => l.name == loc.languageCode).firstOrNull;
+      if (l != null) return l;
+    }
+    return Lang.si;
+  }
+
   @visibleForTesting
-  void setForTest(Lang l) => _lang = l;
+  void setForTest(Lang l, {bool chosen = true}) {
+    _lang = l;
+    _chosen = chosen;
+  }
 }
 
 Lang get lang => LangController.instance.lang;
