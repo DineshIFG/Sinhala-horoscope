@@ -10,6 +10,7 @@ import 'notify/notify_service.dart';
 import 'notify/reschedule.dart';
 import 'ui/app_scope.dart';
 import 'ui/home_screen.dart';
+import 'ui/language_pick_screen.dart';
 import 'ui/look.dart';
 import 'share/referral.dart';
 import 'ui/theme.dart';
@@ -24,19 +25,29 @@ Future<void> main() async {
   await LangController.instance.load();
   await AppLook.instance.load();
   await Referral.instance.load();
-  AdService.instance.init(); // not awaited: the app opens at once
   await NotifyService.instance.init();
-  runApp(HadahanaApp(store: store));
-  // Plan the next week of notifications after the first frame.
-  Future.delayed(const Duration(seconds: 2), () => rescheduleNotifications(store));
-  watchProfilesForNotifications(store);
+  // Ads (and their consent form) and the notification permission wait until
+  // the language is picked on the very first start.
+  void startServices() {
+    AdService.instance.init(); // not awaited: the app opens at once
+    // Plan the next week of notifications after the first frame.
+    Future.delayed(const Duration(seconds: 2), () => rescheduleNotifications(store));
+    watchProfilesForNotifications(store);
+  }
+
+  final firstStart = !LangController.instance.chosen;
+  if (!firstStart) startServices();
+  runApp(HadahanaApp(store: store, onLanguageChosen: firstStart ? startServices : null));
   Referral.instance.checkInstall(); // friend bonus, once per install
 }
 
 class HadahanaApp extends StatelessWidget {
-  const HadahanaApp({super.key, required this.store});
+  const HadahanaApp({super.key, required this.store, this.onLanguageChosen});
 
   final ProfileStore store;
+
+  /// Called once after the first-launch language choice.
+  final VoidCallback? onLanguageChosen;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +61,9 @@ class HadahanaApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
-        home: const HomeScreen(),
+        home: LangController.instance.chosen
+            ? const HomeScreen()
+            : LanguagePickScreen(onChosen: onLanguageChosen),
       ),
       ),
     );
