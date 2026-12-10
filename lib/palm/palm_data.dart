@@ -109,12 +109,16 @@ String get palmDisclaimer => tr(palmDisclaimerSi,
 // ------------------------------------------------------------ guide
 
 class PalmGuideCard {
-  const PalmGuideCard(this.titleSi, this.titleEn, this.titleTa, this.body, this.draw);
+  const PalmGuideCard(this.titleSi, this.titleEn, this.titleTa, this.body, this.draw, {this.images = const []});
   final String titleSi, titleEn, titleTa;
 
   /// Sinhala, like the rest of the palapala.
   final String body;
   final PalmDraw draw;
+
+  /// Picture(s) of the line or mount, under assets/palm/. When empty the
+  /// page shows the [draw] sketch instead.
+  final List<String> images;
 
   String get title => tr(titleSi, titleEn, titleTa);
 }
@@ -136,30 +140,48 @@ const palmGuide = [
     'ජීවන රේඛාව', 'Life line', 'ஆயுள் ரேகை',
     'මාපටැඟිල්ල වටේට වට වෙලා මැණික් කටුව දිහාවට යන ඉර. මේකෙන් ඔයාගේ ශක්තිය, උනන්දුව සහ ජීවිතේ ලොකු වෙනස්කම් ගැන කතා කරනවා. '
         'මේකේ දිගෙන් කෙනෙක් කොච්චර කල් ජීවත් වෙනවද කියලා කියන්න බැහැ. ඒක පරණ වැරදි මතයක්.',
-    PalmDraw(focus: PalmFocus.life),
+    PalmDraw(focus: PalmFocus.life), images: ['assets/palm/life_line.webp'],
   ),
   PalmGuideCard(
     'හිස රේඛාව', 'Head line', 'புத்தி ரேகை',
     'අත්ල මැදින් හරහට යන ඉර. ඔයා හිතන විදිය, ඉගෙන ගන්න විදිය, තීරණ ගන්න විදිය ගැන මේකෙන් කතා කරනවා. කෙළින්ද, පහළට නැවෙනවද, දිගද කොටද කියලා බලනවා.',
-    PalmDraw(focus: PalmFocus.head),
+    PalmDraw(focus: PalmFocus.head), images: ['assets/palm/head_line.webp'],
   ),
   PalmGuideCard(
     'හදවත් රේඛාව', 'Heart line', 'இருதய ரேகை',
     'ඇඟිලි වලට පහළින්, අත්ලේ උඩින්ම යන ඉර. ආදරය, යාළුකම්, හැඟීම් පෙන්නන විදිය ගැන මේකෙන් කතා කරනවා. මේක ඉවර වෙන තැන (කුමන ඇඟිල්ල යටද) වැදගත්.',
-    PalmDraw(focus: PalmFocus.heart),
+    PalmDraw(focus: PalmFocus.heart), images: ['assets/palm/heart_line.webp'],
   ),
   PalmGuideCard(
     'භාග්‍ය රේඛාව', 'Fate line', 'விதி ரேகை',
     'මැණික් කටුව ළඟ ඉඳන් මැද ඇඟිල්ල දිහාවට උඩට යන ඉර. රැකියාව සහ ජීවිතේ යන පාර ගැන කතා කරනවා. '
         'හැමෝටම මේ ඉර නැහැ. නැති එක සාමාන්‍යයි, ඒකේ කිසි අවුලක් නැහැ.',
-    PalmDraw(focus: PalmFocus.fate, showFate: true),
+    PalmDraw(focus: PalmFocus.fate, showFate: true), images: ['assets/palm/fate_line.webp'],
+  ),
+  PalmGuideCard(
+    'රවි රේඛාව', 'Sun line', 'சூரிய ரேகை',
+    'මුදු ඇඟිල්ල දිහාවට උඩට යන කෙටි ඉර. සූර්ය රේඛාව කියලත් කියනවා. හැකියාව, නම්බුව සහ කරන වැඩෙන් ලැබෙන සතුට ගැන මේකෙන් කතා කරනවා. '
+        'ගොඩක් අයට මේ ඉර නැහැ, නැත්නම් පොඩි කෑල්ලක් විතරයි. ඒකත් සාමාන්‍යයි.',
+    PalmDraw(focus: PalmFocus.fate, showFate: true), images: ['assets/palm/sun_line.webp'],
+  ),
+  PalmGuideCard(
+    'බුධ රේඛාව', 'Mercury line', 'புதன் ரேகை',
+    'අත්ලේ පහළ ඉඳන් සුළැඟිල්ල දිහාවට ඇදගෙන යන ඉර. කතා කරන හැටි, ව්‍යාපාර හැකියාව සහ අලුත් අදහස් ගැන මේකෙන් කතා කරනවා. '
+        'හැමෝටම මේ ඉර පේන්නේ නැහැ. නැති එක සාමාන්‍යයි.',
+    PalmDraw(focus: PalmFocus.fate, showFate: true), images: ['assets/palm/mercury_line.webp'],
+  ),
+  PalmGuideCard(
+    'විවාහ රේඛා', 'Marriage lines', 'திருமண ரேகை',
+    'සුළැඟිල්ල යට, අත්ලේ පැත්තේ හරහට තියෙන පොඩි ඉරි එකක් හෝ කිහිපයක්. ආදරය සහ ළඟම සම්බන්ධකම් ගැන මේවායෙන් කතා කරනවා. '
+        'ඉරි ගාණෙන් විවාහ ගාණ කියන්න බැහැ. ඔයාගේ හිතේ තියෙන බැඳීම් ගැන හිතන්න අදහසක් විතරයි.',
+    PalmDraw(focus: PalmFocus.heart), images: ['assets/palm/marriage_lines.webp'],
   ),
   PalmGuideCard(
     'අත්ලේ කඳු', 'Mounts of the palm', 'கை மேடுகள்',
     'ඇඟිලි මුල් වල සහ මාපටැඟිල්ල මුලේ තියෙන මස් උස් තැන් වලට කඳු කියනවා. හැම එකකටම ග්‍රහයෙක්ගේ නමක් තියෙනවා: '
         'දබර ඇඟිල්ල යට ගුරු, මැද ඇඟිල්ල යට ශනි, මුදු ඇඟිල්ල යට රවි, සුළැඟිල්ල යට බුධ, මාපටැඟිල්ල මුල සිකුරු, සුළැඟිල්ල පැත්තේ පහළ චන්ද්‍ර. '
         'ඒ නිසා අත් රේඛා ඔයාගේ හඳහනත් එක්ක සසඳන්න ලේසියි.',
-    PalmDraw(focus: PalmFocus.mount, allMounts: true),
+    PalmDraw(focus: PalmFocus.mount, allMounts: true), images: ['assets/palm/mount_jupiter.webp', 'assets/palm/mount_venus.webp'],
   ),
   PalmGuideCard(
     'ඇඟිලි සහ මාපටැඟිල්ල', 'Fingers and thumb', 'விரல்கள், கட்டைவிரல்',

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadahana/coins/coin_sheet.dart';
@@ -174,5 +176,33 @@ void main() {
     await tester.tap(find.byKey(const Key('palm_guide_next')));
     await tester.pumpAndSettle();
     expect(find.text(palmGuide[1].title), findsOneWidget);
+  });
+
+  test('every guide picture is a real, bundled asset', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec.contains('- assets/palm/'), isTrue, reason: 'assets/palm/ must be listed in pubspec.yaml');
+    final used = <String>{};
+    for (final g in palmGuide) {
+      for (final path in g.images) {
+        expect(path.startsWith('assets/palm/'), isTrue, reason: path);
+        expect(File(path).existsSync(), isTrue, reason: '${g.titleEn}: missing $path');
+        used.add(path);
+      }
+    }
+    // Every line and mount page has a picture (intro, hand, fingers and
+    // shape pages still use the sketch).
+    for (final g in palmGuide.where((g) => g.titleEn.contains('line') || g.titleEn.startsWith('Mount'))) {
+      expect(g.images, isNotEmpty, reason: g.titleEn);
+    }
+    // No unused picture files left in the APK.
+    final files = Directory('assets/palm').listSync().whereType<File>().map((f) => f.path.replaceAll(r'\\', '/')).toSet();
+    expect(files, used);
+  });
+
+  testWidgets('guide page shows its picture', (tester) async {
+    final i = palmGuide.indexWhere((g) => g.images.isNotEmpty);
+    await tester.pumpWidget(MaterialApp(home: PalmGuideScreen(start: i)));
+    final img = tester.widget<Image>(find.byType(Image).first);
+    expect((img.image as AssetImage).assetName, palmGuide[i].images.first);
   });
 }
