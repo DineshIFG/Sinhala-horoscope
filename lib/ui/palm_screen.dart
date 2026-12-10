@@ -145,7 +145,7 @@ class _PalmHomeScreenState extends State<PalmHomeScreen> {
                   child: ListTile(
                     key: Key('palm_guide_$i'),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    leading: PalmSketch(palmGuide[i].draw, size: 52),
+                    leading: PalmGuideArt(palmGuide[i], size: 52, thumb: true),
                     title: Text(palmGuide[i].title, style: const TextStyle(fontWeight: FontWeight.w600)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PalmGuideScreen(start: i))),
@@ -191,7 +191,7 @@ class _PalmGuideScreenState extends State<PalmGuideScreen> {
             itemBuilder: (context, i) {
               final g = palmGuide[i];
               return ListView(padding: const EdgeInsets.all(20), children: [
-                Center(child: PalmSketch(g.draw, size: 220)),
+                Center(child: PalmGuideArt(g, size: 260)),
                 const SizedBox(height: 20),
                 Text(g.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
@@ -223,6 +223,39 @@ class _PalmGuideScreenState extends State<PalmGuideScreen> {
         ),
       ]),
     );
+  }
+}
+
+/// The picture for a guide page: the illustration(s) when the card has any,
+/// otherwise the drawn sketch. [thumb] shows only the first picture, for list
+/// rows.
+class PalmGuideArt extends StatelessWidget {
+  const PalmGuideArt(this.card, {super.key, this.size = 220, this.thumb = false});
+  final PalmGuideCard card;
+  final double size;
+  final bool thumb;
+
+  @override
+  Widget build(BuildContext context) {
+    final imgs = thumb ? card.images.take(1).toList() : card.images;
+    if (imgs.isEmpty) return PalmSketch(card.draw, size: size);
+    Widget one(String path, double side) => ClipRRect(
+          borderRadius: BorderRadius.circular(thumb ? 8 : 16),
+          child: Image.asset(
+            path,
+            width: side,
+            height: side,
+            fit: BoxFit.cover,
+            semanticLabel: card.title,
+            errorBuilder: (_, _, _) => PalmSketch(card.draw, size: side),
+          ),
+        );
+    if (imgs.length == 1) return one(imgs.first, size);
+    // Two or more: side by side, each a little smaller so they fit a phone.
+    final side = size * 0.62;
+    return Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
+      for (final p in imgs) one(p, side),
+    ]);
   }
 }
 
