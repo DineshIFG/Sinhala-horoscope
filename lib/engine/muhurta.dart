@@ -19,11 +19,45 @@ enum MuhurtaEvent {
   wahana('වාහනයක් ගැනීම', 'Buying a vehicle', 'வாகனம் வாங்குதல்', {0, 3, 4, 6, 7, 12, 13, 14, 16, 21, 22, 23, 26}, {1, 3, 4, 5}),
   wyaparaya('ව්‍යාපාරයක් / කඩයක් ඇරඹීම', 'Starting a business / shop', 'வியாபாரம் / கடை தொடக்கம்', {0, 3, 4, 7, 11, 12, 13, 16, 20, 21, 25, 26}, {3, 4, 5}),
   rakiyawa('අලුත් රැකියාවකට යාම', 'Starting a new job', 'புதிய வேலையில் சேருதல்', {0, 3, 4, 6, 7, 12, 13, 16, 21, 22, 26}, {1, 3, 4, 5}),
-  gaman('දුර ගමනක්', 'A long journey', 'நீண்ட பயணம்', {0, 4, 6, 7, 12, 16, 21, 22, 26}, {1, 3, 4, 5}),
+  gaman('දුර ගමනක් / විදෙස් ගමනක්', 'A long journey / going abroad', 'நீண்ட பயணம் / வெளிநாட்டுப் பயணம்', {0, 4, 6, 7, 12, 16, 21, 22, 26}, {1, 3, 4, 5}),
   namaTabima('බබාට නම තැබීම', 'Naming the baby', 'குழந்தைக்குப் பெயர் சூட்டல்', {0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 23, 25, 26}, {1, 3, 4, 5}),
   bathKaweema('බබාට පළමු බත් කැවීම', 'Baby\'s first rice', 'குழந்தைக்கு முதல் சோறு', {0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 23, 25, 26}, {1, 3, 4, 5}),
   kesKapeema('බබාගේ පළමු කෙස් කැපීම', 'Baby\'s first haircut', 'குழந்தைக்கு முதல் முடி இறக்கல்', {0, 4, 6, 7, 12, 13, 14, 21, 22, 23, 26}, {1, 3, 4, 5}),
-  akuru('අකුරු කියවීම / අධ්‍යාපනය', 'First letters / studies', 'அட்சராப்யாசம் / கல்வி', {0, 4, 6, 7, 12, 13, 14, 21, 22, 23, 26}, {3, 4, 5});
+  akuru('අකුරු කියවීම / අධ්‍යාපනය', 'First letters / studies', 'அட்சராப்யாசம் / கல்வி', {0, 4, 6, 7, 12, 13, 14, 21, 22, 23, 26}, {3, 4, 5}),
+
+  // Added 2026-12-10. Nakath sets are built from the classical nakath groups
+  // (Drik Panchang, "Nakshatra seven categories"): sthira/fixed = Rohini,
+  // Uttara (Pal, Sala, Puva) {3, 11, 20, 25}; mrudu/gentle = Muwasirasa,
+  // Sitha, Anura, Revathi {4, 13, 16, 26} (may also do fixed work);
+  // kshipra/short = Aswida, Pusha, Hatha {0, 7, 12}. TODO(astrologer): all
+  // of these are first drafts to check with a Sri Lankan astrologer.
+
+  /// Foundation stone of a house / building. Fixed + gentle + short
+  /// ("laying foundations", "house building", "construction").
+  mulGala('නිවසක මුල්ගල තැබීම', 'Laying the foundation stone', 'அடிக்கல் நாட்டுதல்', {0, 3, 4, 7, 11, 12, 13, 16, 20, 25, 26}, {1, 3, 4, 5}),
+
+  /// Digging a well. Fixed + gentle ("digging wells").
+  linda('ළිඳක් කැපීම', 'Digging a well', 'கிணறு தோண்டுதல்', {3, 4, 11, 13, 16, 20, 25, 26}, {1, 3, 4, 5}),
+
+  /// Buying land / a house. Not named in the source: treated as lasting
+  /// (fixed) work, so fixed + gentle. Needs astrologer check.
+  idam('ඉඩමක් / නිවසක් මිලදී ගැනීම', 'Buying land or a house', 'நிலம் / வீடு வாங்குதல்', {3, 4, 11, 13, 16, 20, 25, 26}, {1, 3, 4, 5}),
+
+  /// Ear piercing (karna vedha). Common karna vedha list: Aswida,
+  /// Muwasirasa, Punavasa, Pusha, Hatha, Sitha, Anura, Suwana, Denata,
+  /// Revathi.
+  kanVideema('කන් විදීම', 'Ear piercing', 'காது குத்துதல்', {0, 4, 6, 7, 12, 13, 16, 21, 22, 26}, {1, 3, 4, 5}),
+
+  /// Sowing paddy / planting (wap magula). Fixed + gentle ("agriculture").
+  wapireema('වී වැපිරීම / පැළ සිටුවීම', 'Sowing paddy / planting', 'விதைத்தல் / நடவு', {3, 4, 11, 13, 16, 20, 25, 26}, {1, 3, 4, 5}),
+
+  /// Buying gold / jewellery. Short + gentle ("making or wearing
+  /// ornaments"). Sunday also allowed (Ravi = gold).
+  ranBadu('රන් බඩු / ආභරණ ගැනීම', 'Buying gold / jewellery', 'தங்கம் / நகை வாங்குதல்', {0, 4, 7, 12, 13, 16, 26}, {1, 3, 4, 5, 7}),
+
+  /// Signing a deed / agreement / loan. Short ("buying, selling") + fixed
+  /// (lasting) + gentle. Needs astrologer check.
+  giwisum('ඔප්පු / ගිවිසුම් අත්සන් කිරීම', 'Signing a deed or agreement', 'பத்திரம் / ஒப்பந்தம் கையெழுத்து', {0, 3, 4, 7, 11, 12, 13, 16, 20, 25, 26}, {1, 3, 4, 5});
 
   const MuhurtaEvent(this.si, this.en, this.ta, this.nakath, this.weekdays);
   final String si, en, ta;

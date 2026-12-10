@@ -26,6 +26,41 @@ void main() {
     }
   });
 
+  test('added events: valid tables, labels in 3 languages, results keep their rules', () {
+    for (final e in MuhurtaEvent.values) {
+      expect(e.si.trim(), isNotEmpty);
+      expect(e.en.trim(), isNotEmpty);
+      expect(e.ta.trim(), isNotEmpty);
+      expect(e.nakath, isNotEmpty);
+      expect(e.nakath.every((n) => n >= 0 && n < 27), isTrue, reason: e.name);
+      expect(e.weekdays.every((d) => d >= 1 && d <= 7), isTrue, reason: e.name);
+      // No event uses Tuesday or Saturday.
+      expect(e.weekdays.intersection({2, 6}), isEmpty, reason: e.name);
+    }
+    // Harsh (ugra / tikshna) nakath never appear in the new lists:
+    // Bharani, Ardra, Ashlesha, Magha, Puwapal, Jyeshtha, Mula, Puwasala, Puwaputupa.
+    const harsh = {1, 5, 8, 9, 10, 17, 18, 19, 24};
+    for (final e in [
+      MuhurtaEvent.mulGala,
+      MuhurtaEvent.linda,
+      MuhurtaEvent.idam,
+      MuhurtaEvent.kanVideema,
+      MuhurtaEvent.wapireema,
+      MuhurtaEvent.ranBadu,
+      MuhurtaEvent.giwisum,
+    ]) {
+      expect(e.nakath.intersection(harsh), isEmpty, reason: e.name);
+      final r = findMuhurta(e, DateTime(2026, 12, 8), 90, fakePos);
+      expect(r, isNotEmpty, reason: e.name);
+      for (final w in r) {
+        expect(e.nakath, contains(w.nakath));
+        expect(e.weekdays, contains(w.day.weekday));
+        expect(riktaTithi, isNot(contains(w.tithi)));
+      }
+    }
+    expect(MuhurtaEvent.values.map((e) => e.si).toSet().length, MuhurtaEvent.values.length);
+  });
+
   testWidgets('screen: search shows results, first one free', (tester) async {
     SharedPreferences.setMockInitialValues({});
     rewardSource = const RewardSource(); // no ads in tests: everything free
