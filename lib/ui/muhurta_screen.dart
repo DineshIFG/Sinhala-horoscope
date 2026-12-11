@@ -175,7 +175,7 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
                         onPressed: () => ensureUnlocked(context,
                             key: _searchKey!, cost: CoinRules.muhurtaCost, what: tr('සුබ නැකත් ලැයිස්තුව', 'List of auspicious times', 'சுப நேரப் பட்டியல்')),
                         icon: const Icon(Icons.lock_open),
-                        label: Text(tr('කාසි ${CoinRules.muhurtaCost} න් බලන්න', 'See it for ${CoinRules.muhurtaCost} coins', '${CoinRules.muhurtaCost} நாணயங்களில் பார்க்கவும்')),
+                        label: Text(unlockLabel(CoinRules.muhurtaCost)),
                       ),
                     ]),
                   ),

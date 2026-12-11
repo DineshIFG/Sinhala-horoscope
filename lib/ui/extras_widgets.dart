@@ -45,7 +45,7 @@ class _LockCard extends StatelessWidget {
               key: buttonKey,
               onPressed: onUnlock,
               icon: const Icon(Icons.lock_open),
-              label: Text(tr('කාසි $cost න් බලන්න', 'See it for $cost coins', '$cost நாணயங்களில் பார்க்கவும்')),
+              label: Text(unlockLabel(cost)),
             ),
           ]),
         ),

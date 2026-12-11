@@ -6,6 +6,7 @@ import '../engine/dasha.dart';
 import '../engine/horoscope.dart';
 import 'analysis.dart';
 import 'areas_si.dart';
+import 'horizon.dart';
 import 'texts_si.dart';
 import 'yogas.dart';
 import 'yogas_si.dart';
@@ -292,7 +293,7 @@ PalapalaSection _areaSection(
     ));
   }
 
-  const years = 15;
+  const years = forecastYears;
   var periods = an.areaPeriods(area, now, years: years);
   if (area == LifeArea.marriage) {
     periods = [for (final p in periods) if (ageAt(h, p.antara.end) >= 18) p];
@@ -612,7 +613,10 @@ List<PalapalaItem> _marriageDeep(ChartAnalysis an, DateTime now) {
   final age = ageAt(h, now);
   if (age >= 20) {
     final from = h.birthUtc.add(const Duration(days: 7305)); // 20 years
-    final ws = an.areaPeriods(LifeArea.marriage, from, years: 16, max: 5);
+    final ws = [
+      for (final p in an.areaPeriods(LifeArea.marriage, from, years: 16, max: 5))
+        if (inForecast(p.antara.start, now)) p,
+    ];
     if (ws.isNotEmpty) {
       items.add(PalapalaItem(windowsIntro, heading: labelWindows));
       for (final p in ws) {
