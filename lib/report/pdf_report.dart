@@ -20,6 +20,7 @@ import '../engine/birth_details.dart';
 import '../engine/constants.dart';
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
+import '../palapala/horizon.dart';
 import '../palapala/palapala.dart';
 import '../palapala/texts_si.dart';
 import '../ui/chart_painter.dart';
@@ -180,9 +181,9 @@ List<Widget> reportBlocks(Horoscope h, List<PalapalaSection> sections, DateTime 
     ],
     const SizedBox(height: 10),
     // Maha dasha list.
-    PdfSectionTitle('විංශෝත්තරී මහ දශා'),
+    PdfSectionTitle('විංශෝත්තරී මහ දශා (ඉදිරි අවුරුදු $forecastYears දක්වා)'),
     Wrap(spacing: 6, runSpacing: 6, children: [
-      for (final m in h.dasha)
+      for (final m in h.dasha.where((m) => inForecast(m.start, now)))
         Container(
           width: (_contentWidth - 18) / 4,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),

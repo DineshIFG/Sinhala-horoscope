@@ -11,6 +11,7 @@ import '../engine/dasha.dart';
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
 import '../engine/navamsha.dart';
+import '../palapala/horizon.dart';
 import '../palapala/palapala.dart';
 import '../palapala/texts_si.dart';
 import '../ads/ad_service.dart';
@@ -552,10 +553,10 @@ class _DashaTab extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.all(8),
         child: Text(
-          tr('ජීවිතය ග්‍රහයන් 9 දෙනා පාලනය කරන කාල කොටස් (දශා) වලට බෙදලා. දැන් ගතවෙන කාලය පාට කරලා. උපදිනකොට ${h.dasha.first.graha.loc} දශාවේ ඉතිරිව තිබුණේ අවුරුදු ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)} යි.', 'Vimshottari dasha (120 years). Balance of ${h.dasha.first.graha.loc} dasha at birth: ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)} years.', 'விம்சோத்தரி தசை (120 ஆண்டுகள்). பிறப்பில் ${h.dasha.first.graha.loc} தசா இருப்பு: ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)} ஆண்டுகள்.'),
+          tr('ජීවිතය ග්‍රහයන් 9 දෙනා පාලනය කරන කාල කොටස් (දශා) වලට බෙදලා. දැන් ගතවෙන කාලය පාට කරලා. ඉදිරියට අවුරුදු $forecastYears ක් දක්වා විතරයි පෙන්වන්නේ. උපදිනකොට ${h.dasha.first.graha.loc} දශාවේ ඉතිරිව තිබුණේ අවුරුදු ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)} යි.', 'Vimshottari dasha, shown up to $forecastYears years ahead. Balance of ${h.dasha.first.graha.loc} dasha at birth: ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)} years.', 'விம்சோத்தரி தசை, அடுத்த $forecastYears ஆண்டுகள் வரை. பிறப்பில் ${h.dasha.first.graha.loc} தசா இருப்பு: ${dashaBalanceYears(h.of(Graha.chandra).longitude).toStringAsFixed(2)} ஆண்டுகள்.'),
         ),
       ),
-      for (final m in h.dasha)
+      for (final m in h.dasha.where((m) => inForecast(m.start, now)))
         Card(
           color: m.contains(now) ? scheme.primaryContainer : null,
           child: ExpansionTile(
@@ -563,7 +564,7 @@ class _DashaTab extends StatelessWidget {
             title: Text(tr('${m.graha.loc} මහ දශාව${m.contains(now) ? '  (දැන්)' : ''}', '${m.graha.loc} maha dasha${m.contains(now) ? '  (now)' : ''}', '${m.graha.loc} மகா தசை${m.contains(now) ? '  (இப்போது)' : ''}')),
             subtitle: Text('${_date(m.start)}  →  ${_date(m.end)}'),
             children: [
-              for (final a in m.antara)
+              for (final a in m.antara.where((a) => inForecast(a.start, now)))
                 ListTile(
                   dense: true,
                   selected: a.contains(now),

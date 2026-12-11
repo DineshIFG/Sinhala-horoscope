@@ -139,8 +139,12 @@ Future<void> showCoinSheet(BuildContext context) => showModalBottomSheet<void>(
       ),
     );
 
-/// Makes sure [key] is unlocked, asking the user to spend [cost] coins
-/// (and, if short, to watch ads first). Returns true when unlocked.
+/// Label for the lock buttons on locked extras.
+String unlockLabel(int cost) => tr('Unlock කරන්න (ad එකක් හෝ කාසි $cost)', 'Unlock (one ad or $cost coins)', 'திறக்கவும் (ஒரு விளம்பரம் அல்லது $cost நாணயங்கள்)');
+
+/// Makes sure [key] is unlocked. The main button plays one rewarded ad and
+/// unlocks straight away (no coins step). Users with enough coins can pay
+/// [cost] coins instead. Returns true when unlocked.
 Future<bool> ensureUnlocked(
   BuildContext context, {
   required String key,
@@ -149,8 +153,9 @@ Future<bool> ensureUnlocked(
 }) async {
   final wallet = CoinWallet.instance;
   if (wallet.isUnlocked(key)) return true;
-  // No ads on this device (web, desktop): nothing to earn coins with.
+  // No ads on this device (web, desktop): extras are free.
   if (!rewardSource.supported) return true;
+  if (!rewardSource.ready) rewardSource.load();
   final ok = await showModalBottomSheet<bool>(
     context: context,
     showDragHandle: true,
@@ -159,17 +164,42 @@ Future<bool> ensureUnlocked(
       listenable: wallet,
       builder: (sheetContext, _) {
         final enough = wallet.balance >= cost;
+        Future<void> watchAndUnlock() async {
+          final messenger = ScaffoldMessenger.of(sheetContext);
+          if (!rewardSource.ready) {
+            rewardSource.load();
+            messenger.showSnackBar(SnackBar(content: Text(tr('Ad එක තාම ලෝඩ් වෙනවා. ටිකකින් ආයෙත් ඔබන්න.', 'The ad is still loading. Tap again in a moment.', 'விளம்பரம் இன்னும் ஏற்றப்படுகிறது. சிறிது நேரத்தில் மீண்டும் தட்டவும்.'))));
+            return;
+          }
+          final earned = await rewardSource.show();
+          if (!earned) {
+            messenger.showSnackBar(SnackBar(content: Text(tr('Ad එක අන්තිම වෙනකම් බැලුවොත් විතරයි unlock වෙන්නේ.', 'It unlocks only if you watch the ad to the end.', 'விளம்பரத்தை முழுமையாகப் பார்த்தால் மட்டுமே திறக்கும்.'))));
+            return;
+          }
+          await wallet.unlockFree(key);
+          if (sheetContext.mounted) Navigator.of(sheetContext).pop(true);
+        }
+
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Icon(Icons.lock_open, color: brandGold, size: 36),
+            const SizedBox(height: 4),
             Text(what,
                 textAlign: TextAlign.center,
                 style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(tr('කාසි $cost යි. ඔයා ළඟ කාසි ${wallet.balance} යි. එක පාරක් unlock කළාම ආයෙ ගෙවන්න ඕනෑ නැහැ.', 'It costs $cost coins. You have ${wallet.balance}. Once unlocked, you never pay again.', 'இதற்கு $cost நாணயங்கள். உங்களிடம் ${wallet.balance} உள்ளன. ஒருமுறை திறந்தால் மீண்டும் செலுத்த வேண்டியதில்லை.'),
+            Text(tr('කෙටි ad එකක් බැලුවම මේක unlock වෙනවා. එක පාරක් unlock කළාම ආයෙ කවදාවත් ගෙවන්න ඕනෑ නැහැ.', 'Watch one short ad and this unlocks. Once unlocked, it stays open for good.', 'ஒரு சிறிய விளம்பரம் பார்த்தால் திறக்கும். ஒருமுறை திறந்தால் எப்போதும் திறந்தே இருக்கும்.'),
                 textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FilledButton.icon(
+              key: const Key('unlock_ad'),
+              onPressed: watchAndUnlock,
+              icon: const Icon(Icons.play_circle_outline),
+              label: Text(tr('Ad එකක් බලලා unlock කරන්න', 'Watch an ad to unlock', 'விளம்பரம் பார்த்துத் திறக்கவும்')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
               key: const Key('unlock_coins'),
               onPressed: enough
                   ? () async {
@@ -177,15 +207,8 @@ Future<bool> ensureUnlocked(
                       if (sheetContext.mounted) Navigator.of(sheetContext).pop(done);
                     }
                   : null,
-              icon: const Icon(Icons.lock_open),
-              label: Text(tr('කාසි $cost න් unlock කරන්න', 'Unlock for $cost coins', '$cost நாணயங்களில் திறக்கவும்')),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const Key('watch_ad'),
-              onPressed: () => _watchAd(sheetContext),
-              icon: const Icon(Icons.play_circle_outline),
-              label: Text(tr('Ad එකක් බලලා කාසි ${CoinRules.perAd} ගන්න', 'Watch an ad, get ${CoinRules.perAd} coins', 'விளம்பரம் பார்த்து ${CoinRules.perAd} நாணயங்கள் பெறுங்கள்')),
+              icon: const Icon(Icons.monetization_on_outlined),
+              label: Text(tr('නැත්නම් කාසි $cost න් (ඔයා ළඟ ${wallet.balance})', 'Or use $cost coins (you have ${wallet.balance})', 'அல்லது $cost நாணயங்கள் (உங்களிடம் ${wallet.balance})')),
             ),
             if (!enough && !rewardSource.ready)
               TextButton(
@@ -197,8 +220,6 @@ Future<bool> ensureUnlocked(
                 },
                 child: Text(tr('දැනට ad නැහැ. මේ පාර නොමිලේ ගන්න', 'No ad right now. Take it free this time', 'இப்போது விளம்பரம் இல்லை. இம்முறை இலவசமாகப் பெறுங்கள்')),
               ),
-            const SizedBox(height: 8),
-            _rulesText(sheetContext),
           ]),
         );
       },

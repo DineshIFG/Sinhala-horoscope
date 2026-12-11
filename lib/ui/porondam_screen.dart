@@ -247,7 +247,7 @@ class PorondamResultScreen extends StatelessWidget {
                   onPressed: () => ensureUnlocked(context,
                       key: unlockKey, cost: CoinRules.porondamCost, what: tr('සම්පූර්ණ පොරොන්දම් වාර්තාව', 'Full matching report', 'முழு பொருத்த அறிக்கை')),
                   icon: const Icon(Icons.lock_open),
-                  label: Text(tr('කාසි ${CoinRules.porondamCost} න් බලන්න', 'See it for ${CoinRules.porondamCost} coins', '${CoinRules.porondamCost} நாணயங்களில் பார்க்கவும்')),
+                  label: Text(unlockLabel(CoinRules.porondamCost)),
                 ),
               ]),
             ),

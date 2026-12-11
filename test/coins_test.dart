@@ -111,7 +111,7 @@ void main() {
     return result;
   }
 
-  testWidgets('short of coins: watch an ad, then unlock', (tester) async {
+  testWidgets('watch one ad: unlocks straight away, no coins spent', (tester) async {
     await _fresh({'coins_started': true, 'coins_bonus_day': '2026-12-07', 'coins_balance': 12});
     await CoinWallet.instance.load(now: day1);
     final ads = rewardSource = _FakeAds();
@@ -129,28 +129,38 @@ void main() {
     ));
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    final unlockBtn = find.byKey(const Key('unlock_coins'));
-    expect(tester.widget<FilledButton>(unlockBtn).onPressed, isNull); // 12 < 20
-    await tester.tap(find.byKey(const Key('watch_ad')));
+    // 12 < 20: the coin button is off, but the ad button still unlocks.
+    expect(tester.widget<OutlinedButton>(find.byKey(const Key('unlock_coins'))).onPressed, isNull);
+    expect(find.byKey(const Key('watch_ad')), findsNothing);
+    await tester.tap(find.byKey(const Key('unlock_ad')));
     await tester.pumpAndSettle();
     expect(ads.shown, 1);
-    expect(CoinWallet.instance.balance, 22);
-    expect(tester.widget<FilledButton>(unlockBtn).onPressed, isNotNull);
-    await tester.tap(unlockBtn);
-    await tester.pumpAndSettle();
     expect(result, isTrue);
-    expect(CoinWallet.instance.balance, 2);
+    expect(CoinWallet.instance.balance, 12);
     expect(CoinWallet.instance.isUnlocked('pdf:x'), isTrue);
   });
 
-  testWidgets('ad closed early gives no coins', (tester) async {
+  testWidgets('enough coins: can still pay with coins', (tester) async {
+    await _fresh({'coins_started': true, 'coins_bonus_day': '2026-12-07', 'coins_balance': 25});
+    await CoinWallet.instance.load(now: day1);
+    final ads = rewardSource = _FakeAds();
+    await openUnlock(tester);
+    await tester.tap(find.byKey(const Key('unlock_coins')));
+    await tester.pumpAndSettle();
+    expect(ads.shown, 0);
+    expect(CoinWallet.instance.balance, 5);
+    expect(CoinWallet.instance.isUnlocked('pdf:x'), isTrue);
+  });
+
+  testWidgets('ad closed early does not unlock', (tester) async {
     await _fresh({'coins_started': true, 'coins_bonus_day': '2026-12-07', 'coins_balance': 0});
     await CoinWallet.instance.load(now: day1);
     rewardSource = _FakeAds(watch: false);
     await openUnlock(tester);
-    await tester.tap(find.byKey(const Key('watch_ad')));
+    await tester.tap(find.byKey(const Key('unlock_ad')));
     await tester.pumpAndSettle();
-    expect(CoinWallet.instance.balance, 0);
+    expect(CoinWallet.instance.isUnlocked('pdf:x'), isFalse);
+    expect(find.byKey(const Key('unlock_ad')), findsOneWidget); // sheet still open
   });
 
   testWidgets('no ad available and not enough coins: free this time', (tester) async {
