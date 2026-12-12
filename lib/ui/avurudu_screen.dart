@@ -8,6 +8,7 @@ import '../data/avurudu.dart';
 import '../i18n/lang.dart';
 import '../share/share_card.dart';
 import 'theme.dart';
+import 'art_banner.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
 String avuruduTime(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';
@@ -57,6 +58,8 @@ class AvuruduScreen extends StatelessWidget {
         ),
       ]),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+        const ArtBanner(AppArt.avurudu, key: Key('avurudu_banner'), height: 150),
+        const SizedBox(height: 12),
         Container(
           key: const Key('avurudu_countdown'),
           padding: const EdgeInsets.all(16),

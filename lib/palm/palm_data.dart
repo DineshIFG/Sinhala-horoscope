@@ -128,7 +128,7 @@ const palmGuide = [
     'අත් රේඛා කියන්නේ මොනවද?', 'What is palm reading?', 'கைரேகை என்றால் என்ன?',
     'අත්ලේ තියෙන ප්‍රධාන ඉරි හතර, ඇඟිලි මුල් වල උස් තැන් (කඳු), ඇඟිලි සහ අතේ හැඩය බලලා කෙනෙක්ගේ ගතිගුණ ගැන කතා කරන පරණ ක්‍රමයක් මේක. '
         'ලංකාවේ මේකට සාමුද්‍රික ශාස්ත්‍රය කියලත් කියනවා. මේකෙන් අනාගතය ඔප්පු වෙන්නේ නැහැ. ඔයා ගැනම හිතන්න හොඳ අදහසක් ගන්න විතරයි.',
-    PalmDraw(focus: PalmFocus.all, showFate: true),
+    PalmDraw(focus: PalmFocus.all, showFate: true), images: ['assets/art/palm_reading.webp'],
   ),
   PalmGuideCard(
     'කුමන අතද බලන්නේ?', 'Which hand?', 'எந்தக் கை?',
@@ -188,12 +188,19 @@ const palmGuide = [
     'දබර ඇඟිල්ලයි මුදු ඇඟිල්ලයි දෙකෙන් දිග කොයි එකද, මාපටැඟිල්ල පිටිපස්සට නැවෙනවද කියලා බලලා ගතිය ගැන කතා කරනවා. '
         'ඇඟිලි දෙක පේළියට තියලා, ඇඟිලි මුලේ ඉඳන් කෙළවරට මනින්න.',
     PalmDraw(focus: PalmFocus.fingers, ringLonger: true),
+    images: ['assets/palm/opt_fingers_ring.webp', 'assets/palm/opt_thumb_flexible.webp'],
   ),
   PalmGuideCard(
     'අතේ හැඩය', 'Hand shape', 'கையின் வடிவம்',
     'අත්ල හතරැස්ද දිගද, ඇඟිලි කොටද දිගද බලලා අත් වර්ග හතරකට බෙදනවා: පොළොව, වාතය, ගින්න, ජලය. '
         'අත්ලේ පළල සහ උස (මැණික් කටුවේ ඉඳන් ඇඟිලි මුලට) සමාන නම් හතරැස්, උස වැඩි නම් දිග අත්ලක්.',
     PalmDraw(focus: PalmFocus.shape, longPalm: true, longFingers: true),
+    images: [
+      'assets/palm/opt_shape_earth.webp',
+      'assets/palm/opt_shape_air.webp',
+      'assets/palm/opt_shape_fire.webp',
+      'assets/palm/opt_shape_water.webp',
+    ],
   ),
 ];
 
@@ -424,6 +431,25 @@ const palmQuestions = [
     ],
   ),
 ];
+
+/// Answers that have a picture, as 'question_option'. The file is
+/// assets/palm/opt_<question>_<option>.webp. Others show the drawn sketch.
+const palmOptionPictures = {
+  'shape_earth', 'shape_air', 'shape_fire', 'shape_water',
+  'life_wide', 'life_close', 'life_broken',
+  'head_straight', 'head_slope', 'head_short',
+  'heart_index', 'heart_between', 'heart_middle', 'heart_straight',
+  'fate_clear', 'fate_mid', 'fate_faint', 'fate_none',
+  'mount_guru', 'mount_shani', 'mount_ravi', 'mount_budha', 'mount_shukra', 'mount_chandra',
+  'fingers_ring', 'fingers_index', 'fingers_equal',
+  'thumb_flexible', 'thumb_stiff',
+};
+
+/// Picture for an answer, or null when there is none.
+String? palmOptionImage(String questionId, String optionId) {
+  final k = '${questionId}_$optionId';
+  return palmOptionPictures.contains(k) ? 'assets/palm/opt_$k.webp' : null;
+}
 
 PalmQuestion? palmQuestion(String id) {
   for (final q in palmQuestions) {

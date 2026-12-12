@@ -98,7 +98,18 @@ class _PalmHomeScreenState extends State<PalmHomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Row(children: [
-                    const PalmSketch(PalmDraw(focus: PalmFocus.all, showFate: true), size: 120),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.asset(
+                        'assets/art/palm_reading.webp',
+                        key: const Key('palm_home_art'),
+                        width: 110,
+                        height: 138,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => const PalmSketch(PalmDraw(focus: PalmFocus.all, showFate: true), size: 120),
+                      ),
+                    ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -376,6 +387,7 @@ class _PalmQuizScreenState extends State<PalmQuizScreen> {
             _OptionCard(
               key: Key('palm_opt_${q.id}_${o.id}'),
               option: o,
+              image: palmOptionImage(q.id, o.id),
               selected: picked == o.id,
               onTap: () => _pick(q.id, o.id),
             ),
@@ -392,8 +404,9 @@ class _PalmQuizScreenState extends State<PalmQuizScreen> {
 }
 
 class _OptionCard extends StatelessWidget {
-  const _OptionCard({super.key, required this.option, required this.selected, required this.onTap});
+  const _OptionCard({super.key, required this.option, required this.selected, required this.onTap, this.image});
   final PalmOption option;
+  final String? image;
   final bool selected;
   final VoidCallback onTap;
 
@@ -412,7 +425,7 @@ class _OptionCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(children: [
-            Expanded(child: FittedBox(child: PalmSketch(option.draw, size: 120))),
+            Expanded(child: PalmOptionArt(option, image: image, size: 120)),
             const SizedBox(height: 6),
             Text(option.label,
                 textAlign: TextAlign.center,
@@ -421,6 +434,32 @@ class _OptionCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, height: 1.3)),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// An answer's picture when it has one, otherwise its drawn sketch.
+class PalmOptionArt extends StatelessWidget {
+  const PalmOptionArt(this.option, {super.key, this.image, this.size = 120});
+  final PalmOption option;
+  final String? image;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final sketch = FittedBox(child: PalmSketch(option.draw, size: size));
+    final img = image;
+    if (img == null) return sketch;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size < 60 ? 8 : 12),
+      child: Image.asset(
+        img,
+        width: size < 60 ? size : null,
+        height: size < 60 ? size : null,
+        fit: BoxFit.contain,
+        semanticLabel: option.label,
+        errorBuilder: (_, _, _) => sketch,
       ),
     );
   }
@@ -500,7 +539,7 @@ class PalmResultScreen extends StatelessWidget {
             for (final (q, o) in chosen)
               Card(
                 child: ListTile(
-                  leading: PalmSketch(o.draw, size: 44),
+                  leading: PalmOptionArt(o, image: palmOptionImage(q.id, o.id), size: 44),
                   title: Text(q.part, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
                   subtitle: Text(o.short, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
                 ),

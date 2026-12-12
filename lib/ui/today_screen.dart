@@ -23,6 +23,7 @@ import '../i18n/plain.dart';
 import '../palapala/period.dart';
 import '../palapala/remedies.dart';
 import '../share/share_card.dart';
+import 'art_banner.dart';
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, this.positionsAt, this.today, this.horoscopeFor});
@@ -73,6 +74,8 @@ class _TodayScreenState extends State<TodayScreen> {
     final profile = profiles.where((x) => x.id == _profileId).firstOrNull ?? myProfile(profiles) ?? profiles.firstOrNull;
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
+      const ArtBanner(AppArt.todayBanner, key: Key('today_banner'), height: 110),
+      const SizedBox(height: 8),
       Row(children: [
         IconButton(key: const Key('prev_day'), onPressed: () => _move(-1), icon: const Icon(Icons.chevron_left)),
         Expanded(
