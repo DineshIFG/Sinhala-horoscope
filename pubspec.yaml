@@ -46,6 +46,7 @@ dependencies:
   play_install_referrer: ^0.6.0
   flutter_local_notifications: ^23.0.4
   home_widget: ^0.10.0
+  in_app_update: ^5.0.0
 
 dev_dependencies:
   flutter_test:

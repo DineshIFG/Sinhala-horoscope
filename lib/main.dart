@@ -16,6 +16,7 @@ import 'ui/start_guide.dart';
 import 'share/referral.dart';
 import 'ui/theme.dart';
 import 'app_info.dart';
+import 'update/app_update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +37,8 @@ Future<void> main() async {
     // Plan the next week of notifications after the first frame.
     Future.delayed(const Duration(seconds: 2), () => rescheduleNotifications(store));
     watchProfilesForNotifications(store);
+    // Play Store update check (Android release builds only; silent on failure).
+    Future.delayed(const Duration(seconds: 3), AppUpdate.instance.check);
   }
 
   final firstStart = !LangController.instance.chosen;
@@ -61,6 +64,7 @@ class HadahanaApp extends StatelessWidget {
         builder: (context, _) => MaterialApp(
         key: ValueKey(LangController.instance.lang), // rebuild every screen on a language change
         title: appName,
+        scaffoldMessengerKey: appMessengerKey,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
