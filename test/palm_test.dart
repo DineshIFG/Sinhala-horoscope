@@ -184,19 +184,23 @@ void main() {
     final used = <String>{};
     for (final g in palmGuide) {
       for (final path in g.images) {
-        expect(path.startsWith('assets/palm/'), isTrue, reason: path);
+        expect(path.startsWith('assets/palm/') || path.startsWith('assets/art/'), isTrue, reason: path);
         expect(File(path).existsSync(), isTrue, reason: '${g.titleEn}: missing $path');
         used.add(path);
       }
     }
-    // Every line and mount page has a picture (intro, hand, fingers and
-    // shape pages still use the sketch).
+    // Answer pictures in the quiz.
+    for (final k in palmOptionPictures) {
+      used.add('assets/palm/opt_$k.webp');
+    }
+    // Every line and mount page has a picture (the "which hand" page still
+    // uses the sketch).
     for (final g in palmGuide.where((g) => g.titleEn.contains('line') || g.titleEn.startsWith('Mount'))) {
       expect(g.images, isNotEmpty, reason: g.titleEn);
     }
     // No unused picture files left in the APK.
     final files = Directory('assets/palm').listSync().whereType<File>().map((f) => f.path.replaceAll(r'\\', '/')).toSet();
-    expect(files, used);
+    expect(files, used.where((p) => p.startsWith('assets/palm/')).toSet());
   });
 
   testWidgets('guide page shows its picture', (tester) async {

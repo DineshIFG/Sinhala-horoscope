@@ -15,6 +15,7 @@ import '../i18n/plain.dart';
 import '../palapala/remedies.dart';
 import 'remedy_widgets.dart';
 import '../share/share_card.dart';
+import 'art_banner.dart';
 
 /// Pick a bride and a groom from the saved profiles and match them.
 class PorondamScreen extends StatefulWidget {
@@ -37,6 +38,8 @@ class _PorondamScreenState extends State<PorondamScreen> {
     final groom = find(_groomId) ?? items.where((p) => p.gender == Gender.male).firstOrNull;
 
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), children: [
+      const ArtBanner(AppArt.porondam, key: Key('porondam_banner'), height: 150, alignment: Alignment(0, -0.3)),
+      const SizedBox(height: 14),
       Text(tr('පොරොන්දම් ගැලපීම', 'Horoscope matching', 'ஜாதகப் பொருத்தம்'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 6),
       Text(tr('සුරැකි හඳහන් දෙකක් තෝරලා ලංකාවේ පාවිච්චි වන ක්‍රමයට පොරොන්දම් බලන්න.', 'Pick two saved charts and check porondam the way it is done in Sri Lanka.', 'சேமித்த இரண்டு ஜாதகங்களைத் தேர்ந்தெடுத்து இலங்கை முறைப்படி பொருத்தம் பாருங்கள்.'),

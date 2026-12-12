@@ -17,6 +17,7 @@ import 'extras_widgets.dart' show horoscopeKey;
 import 'remedy_widgets.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
+import 'art_banner.dart';
 
 /// Unlock key for the baby nakath sheet of one horoscope.
 String babyUnlockKey(Horoscope h) => 'baby:${horoscopeKey(h)}';
@@ -110,6 +111,8 @@ class _BabyNakathScreenState extends State<BabyNakathScreen> {
                   ]),
                 )
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+                  const ArtBanner(AppArt.baby, key: Key('baby_banner'), height: 140, alignment: Alignment(0, -0.1)),
+                  const SizedBox(height: 10),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(14),

@@ -75,6 +75,7 @@ flutter:
     - assets/data/places.json
     - assets/icon/logo_256.png
     - assets/palm/
+    - assets/art/
   fonts:
     - family: NotoSansSinhala
       fonts:
