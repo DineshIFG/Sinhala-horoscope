@@ -16,9 +16,6 @@ import '../app_info.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  /// Public source code link (AGPL). Change to your GitHub repo.
-  static const sourceUrl = 'https://github.com/<your-account>/hadahana';
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -208,13 +205,6 @@ class SettingsScreen extends StatelessWidget {
             leading: const Icon(Icons.calculate_outlined),
             title: Text(tr('ගණනය කිරීම', 'Calculation', 'கணக்கீடு')),
             subtitle: Text(tr('Swiss Ephemeris (Moshier), ලාහිරි අයනාංශය, මධ්‍යම රාහු, විංශෝත්තරී දශා.', 'Swiss Ephemeris (Moshier), Lahiri ayanamsha, mean Rahu, Vimshottari dasha.', 'Swiss Ephemeris (Moshier), லாஹிரி அயனாம்சம், சராசரி ராகு, விம்சோத்தரி தசை.')),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.code),
-            title: const Text('Source code (AGPL-3.0)'),
-            subtitle: const Text(sourceUrl),
-            onTap: () => Clipboard.setData(const ClipboardData(text: sourceUrl)),
           ),
           const Divider(height: 1),
           ListTile(
