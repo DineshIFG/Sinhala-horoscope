@@ -198,7 +198,16 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.lock_outline),
             title: Text(tr('පෞද්ගලිකත්වය', 'Privacy', 'தனியுரிமை')),
-            subtitle: Text(tr('උපන් විස්තර තියෙන්නේ මේ phone එකේ විතරයි. කිසිම තැනකට යවන්නේ නැහැ.', 'Birth details are saved only on this phone. Nothing is sent to any server.', 'பிறப்பு விவரங்கள் இந்த தொலைபேசியில் மட்டுமே சேமிக்கப்படும். எந்த சேவையகத்திற்கும் அனுப்பப்படாது.')),
+            subtitle: Text(tr(
+              'නම, උපන් දිනය, වේලාව, ස්ථානය මේ phone එකේ විතරයි තියෙන්නේ. අපි ඒවා කිසිම server එකකට යවන්නේ නැහැ. '
+                  'නමුත් දැන්වීම් (Google AdMob) පෙන්වන්න Google එකට phone එකේ advertising ID, IP ලිපිනය වගේ device තොරතුරු යනවා. '
+                  'Android Settings → Google → Ads වලින් advertising ID එක reset/delete කරන්න පුළුවන්.',
+              'Your name, birth date, time and place stay only on this phone. We do not send them to any server. '
+                  'To show ads, Google AdMob receives device data such as the advertising ID and IP address. '
+                  'You can reset or delete the advertising ID in Android Settings → Google → Ads.',
+              'பெயர், பிறந்த தேதி, நேரம், இடம் இந்த தொலைபேசியில் மட்டுமே இருக்கும். அவற்றை நாங்கள் எந்த சேவையகத்திற்கும் அனுப்புவதில்லை. '
+                  'விளம்பரங்களுக்காக Google AdMob விளம்பர ID, IP முகவரி போன்ற சாதனத் தகவல்களைப் பெறுகிறது. '
+                  'Android Settings → Google → Ads இல் விளம்பர ID-ஐ மீட்டமைக்கலாம் அல்லது நீக்கலாம்.')),
           ),
           const Divider(height: 1),
           ListTile(
