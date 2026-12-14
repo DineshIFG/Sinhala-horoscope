@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../ads/ad_service.dart';
 import '../data/avurudu.dart';
 import '../data/profile.dart';
 import '../engine/constants.dart';
@@ -110,6 +111,8 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
         ),
       _LithaCard(p: p),
+      // One list ad between the day's cards.
+      const AdNativeCard(key: Key('today_native')),
       if (currentAvurudu(_day) case final av?)
         Card(
           key: const Key('open_avurudu'),

@@ -88,7 +88,7 @@ class _ResultScreenState extends State<ResultScreen> {
             onPressed: () => _downloadPdf(context, h),
           ),
         ]),
-        bottomNavigationBar: const AdBanner(),
+        bottomNavigationBar: const AdBanner(safeBottom: true),
         body: NestedScrollView(
           headerSliverBuilder: (context, _) => [
             SliverToBoxAdapter(child: _Header(h: h)),

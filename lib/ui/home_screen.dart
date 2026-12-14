@@ -80,8 +80,9 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Small banner only on the "me" and family lists.
-          if (_tab == HomeTab.me || _tab == HomeTab.family) const AdBanner(),
+          // Banner on the today, "me" and family tabs (not on porondam
+          // or the question tab, where the user types).
+          if (_tab == HomeTab.today || _tab == HomeTab.me || _tab == HomeTab.family) const AdBanner(),
           NavigationBar(
             key: const Key('home_nav'),
             selectedIndex: _tab,

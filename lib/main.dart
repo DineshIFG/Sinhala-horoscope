@@ -66,6 +66,8 @@ class HadahanaApp extends StatelessWidget {
         title: appName,
         scaffoldMessengerKey: appMessengerKey,
         debugShowCheckedModeBanner: false,
+        // Back to home from a page = natural break for a screen change ad.
+        navigatorObservers: [AdRouteObserver()],
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         home: LangController.instance.chosen

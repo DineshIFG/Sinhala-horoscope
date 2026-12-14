@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../ads/ad_service.dart';
 import '../data/avurudu.dart';
 import '../i18n/lang.dart';
 import '../share/share_card.dart';
@@ -57,6 +58,7 @@ class AvuruduScreen extends StatelessWidget {
           ),
         ),
       ]),
+      bottomNavigationBar: const AdBanner(safeBottom: true),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         const ArtBanner(AppArt.avurudu, key: Key('avurudu_banner'), height: 150),
         const SizedBox(height: 12),
