@@ -39,4 +39,30 @@ void main() {
     expect(AdIds.banner, 'ca-app-pub-6700526102533982/7515947681');
     expect(AdIds.interstitial, 'ca-app-pub-6700526102533982/8170553802');
   });
+
+  test('release on Android uses the new LagnaChat ids', () {
+    AdIds.useReal = true;
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(AdIds.appOpen, 'ca-app-pub-6700526102533982/3557634769');
+    expect(AdIds.screenInterstitial, 'ca-app-pub-6700526102533982/5456894008');
+    expect(AdIds.native, 'ca-app-pub-6700526102533982/1861409717');
+    expect(AdIds.unlockRewarded, 'ca-app-pub-6700526102533982/9707964352');
+  });
+
+  test('release on iOS: no app open / native yet, others reuse iOS units', () {
+    AdIds.useReal = true;
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(AdIds.appOpen, isNull);
+    expect(AdIds.native, isNull);
+    expect(AdIds.screenInterstitial, AdIds.iosRealInterstitial);
+    expect(AdIds.unlockRewarded, AdIds.iosRealRewarded);
+  });
+
+  test('debug builds use TEST ids for the new units', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(AdIds.appOpen, AdIds.androidTestAppOpen);
+    expect(AdIds.native, AdIds.androidTestNative);
+    expect(AdIds.screenInterstitial, AdIds.androidTestInterstitial);
+    expect(AdIds.unlockRewarded, AdIds.androidTestRewarded);
+  });
 }

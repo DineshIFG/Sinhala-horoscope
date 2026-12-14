@@ -18,6 +18,17 @@ class RewardSource {
   void load() => AdService.instance.loadRewarded();
   Future<bool> show() => AdService.instance.showRewarded();
 
+  /// "Watch an ad to unlock": its own ad unit (Unlock Rewarded), with the
+  /// coins ad as a fallback when that one is not loaded.
+  bool get unlockReady => AdService.instance.unlockRewardedReady || ready;
+  void loadUnlock() {
+    AdService.instance.loadUnlockRewarded();
+    load();
+  }
+
+  Future<bool> showUnlock() =>
+      AdService.instance.unlockRewardedReady ? AdService.instance.showUnlockRewarded() : show();
+
   /// Short full-screen ad (skippable after about 5 seconds).
   bool get shortReady => AdService.instance.interstitialReady;
   Future<bool> showShort() => AdService.instance.showInterstitialNow();
@@ -155,7 +166,7 @@ Future<bool> ensureUnlocked(
   if (wallet.isUnlocked(key)) return true;
   // No ads on this device (web, desktop): extras are free.
   if (!rewardSource.supported) return true;
-  if (!rewardSource.ready) rewardSource.load();
+  if (!rewardSource.unlockReady) rewardSource.loadUnlock();
   final ok = await showModalBottomSheet<bool>(
     context: context,
     showDragHandle: true,
@@ -166,12 +177,12 @@ Future<bool> ensureUnlocked(
         final enough = wallet.balance >= cost;
         Future<void> watchAndUnlock() async {
           final messenger = ScaffoldMessenger.of(sheetContext);
-          if (!rewardSource.ready) {
-            rewardSource.load();
+          if (!rewardSource.unlockReady) {
+            rewardSource.loadUnlock();
             messenger.showSnackBar(SnackBar(content: Text(tr('Ad එක තාම ලෝඩ් වෙනවා. ටිකකින් ආයෙත් ඔබන්න.', 'The ad is still loading. Tap again in a moment.', 'விளம்பரம் இன்னும் ஏற்றப்படுகிறது. சிறிது நேரத்தில் மீண்டும் தட்டவும்.'))));
             return;
           }
-          final earned = await rewardSource.show();
+          final earned = await rewardSource.showUnlock();
           if (!earned) {
             messenger.showSnackBar(SnackBar(content: Text(tr('Ad එක අන්තිම වෙනකම් බැලුවොත් විතරයි unlock වෙන්නේ.', 'It unlocks only if you watch the ad to the end.', 'விளம்பரத்தை முழுமையாகப் பார்த்தால் மட்டுமே திறக்கும்.'))));
             return;
@@ -210,7 +221,7 @@ Future<bool> ensureUnlocked(
               icon: const Icon(Icons.monetization_on_outlined),
               label: Text(tr('නැත්නම් කාසි $cost න් (ඔයා ළඟ ${wallet.balance})', 'Or use $cost coins (you have ${wallet.balance})', 'அல்லது $cost நாணயங்கள் (உங்களிடம் ${wallet.balance})')),
             ),
-            if (!enough && !rewardSource.ready)
+            if (!enough && !rewardSource.unlockReady)
               TextButton(
                 key: const Key('unlock_free'),
                 onPressed: () async {

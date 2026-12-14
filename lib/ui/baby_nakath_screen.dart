@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../ads/ad_service.dart';
 import '../coins/coin_sheet.dart';
 import '../coins/coin_wallet.dart';
 import '../engine/baby_nakath.dart';
@@ -90,6 +91,7 @@ class _BabyNakathScreenState extends State<BabyNakathScreen> {
     final name = widget.h.input.name;
     return Scaffold(
       appBar: AppBar(title: Text(tr('$name ගේ නැකත්', '$name\'s nakath', '$name - நல்ல நேரங்கள்'))),
+      bottomNavigationBar: const AdBanner(safeBottom: true),
       floatingActionButton: plan == null
           ? null
           : FloatingActionButton.extended(

@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../ads/ad_service.dart';
 import '../coins/coin_sheet.dart';
 import '../coins/coin_wallet.dart';
 import '../data/profile.dart';
@@ -79,6 +80,7 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(tr('සුබ නැකත් සොයන්න', 'Find auspicious times', 'சுப நேரம் தேடு')), actions: const [CoinChip()]),
+      bottomNavigationBar: const AdBanner(safeBottom: true),
       body: ListenableBuilder(
         listenable: CoinWallet.instance,
         builder: (context, _) {
@@ -160,7 +162,11 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
               Text(tr('හොඳම නැකත් ${r.length} ක් හමු වුණා', 'Found ${r.length} good times', '${r.length} நல்ல நேரங்கள் கிடைத்தன'), style: theme.textTheme.titleMedium),
               _WindowCard(w: r.first),
               if (full)
-                for (final w in r.skip(1)) _WindowCard(w: w)
+                for (final (i, w) in r.skip(1).indexed) ...[
+                  _WindowCard(w: w),
+                  // One list ad after the 5th time, only in a long list.
+                  if (i == 3 && r.length > 6) const AdNativeCard(key: Key('muhurta_native')),
+                ]
               else if (r.length > 1)
                 Card(
                   child: Padding(

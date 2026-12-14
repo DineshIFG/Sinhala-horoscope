@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../ads/ad_service.dart';
 import '../coins/coin_sheet.dart';
 import '../coins/coin_wallet.dart';
 import '../data/profile.dart';
@@ -91,6 +92,7 @@ class _PalmHomeScreenState extends State<PalmHomeScreen> {
     final done = _answers?.complete ?? false;
     return Scaffold(
       appBar: AppBar(title: Text(_title)),
+      bottomNavigationBar: const AdBanner(safeBottom: true),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
@@ -506,6 +508,7 @@ class PalmResultScreen extends StatelessWidget {
     final shape = answers.chosen.where((x) => x.$1.id == 'shape').map((x) => x.$2).firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(tr('මගේ අත', 'My palm', 'என் கை'))),
+      bottomNavigationBar: const AdBanner(safeBottom: true),
       body: ListenableBuilder(
         listenable: CoinWallet.instance,
         builder: (context, _) {

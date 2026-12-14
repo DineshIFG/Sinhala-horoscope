@@ -162,7 +162,7 @@ class PorondamResultScreen extends StatelessWidget {
     };
     return Scaffold(
       appBar: AppBar(title: Text(tr('පොරොන්දම්', 'Matching', 'பொருத்தம்')), actions: const [CoinChip()]),
-      bottomNavigationBar: const AdBanner(),
+      bottomNavigationBar: const AdBanner(safeBottom: true),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
         Container(
           padding: const EdgeInsets.all(20),
