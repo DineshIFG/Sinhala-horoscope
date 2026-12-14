@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -9,6 +11,22 @@ plugins {
 val appName: String = Regex("""appName\s*=\s*'([^']+)'""")
     .find(rootProject.file("../lib/app_info.dart").readText())
     ?.groupValues?.get(1) ?: "LagnaChat"
+
+// Release signing (Play Store upload key). Passwords live in
+// android/key.properties, which is gitignored and never committed:
+//   storePassword=...
+//   keyPassword=...
+//   keyAlias=upload
+//   storeFile=C:/Users/you/keys/lagnachat-upload.jks
+// If the file is missing (e.g. a fresh clone), release builds fall back to
+// the debug key so `flutter run --release` still works; such a build can NOT
+// be uploaded to Play. Steps: hadahana-app/play-store/publish-checklist.md.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+val hasUploadKey = keystorePropertiesFile.exists()
 
 android {
     namespace = "lk.lagnachat.app"
@@ -40,11 +58,25 @@ android {
         manifestPlaceholders["appName"] = appName
     }
 
+    signingConfigs {
+        if (hasUploadKey) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasUploadKey) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("android/key.properties not found: release build is signed with the DEBUG key (not uploadable to Play).")
+                signingConfigs.getByName("debug")
+            }
             // Real AdMob app id (LagnaChat, lk.lagnachat.app).
             manifestPlaceholders["admobAppId"] = "ca-app-pub-6700526102533982~9156719456"
         }
