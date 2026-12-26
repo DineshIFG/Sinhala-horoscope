@@ -7,6 +7,7 @@ import 'data/profile_store.dart';
 import 'engine/ephemeris.dart';
 import 'engine/horoscope.dart';
 import 'i18n/lang.dart';
+import 'notify/nakath_reminders.dart';
 import 'notify/notify_service.dart';
 import 'notify/reschedule.dart';
 import 'ui/app_scope.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
   await AppLook.instance.load();
   await Referral.instance.load();
   await StartGuide.instance.load();
+  await NakathReminders.instance.load();
   await NotifyService.instance.init();
   // Ads (and their consent form) and the notification permission wait until
   // the language is picked on the very first start.

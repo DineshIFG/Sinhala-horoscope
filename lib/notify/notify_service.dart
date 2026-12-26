@@ -11,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
 import '../engine/panchanga.dart';
+import 'nakath_reminders.dart';
 import 'notify_open.dart';
 import 'notify_plan.dart';
 
@@ -105,7 +106,8 @@ class NotifyService extends ChangeNotifier {
   Future<void> reschedule(List<NotifyPerson> people, {LithaPlace place = const LithaPlace()}) async {
     if (!_ready) return;
     await _plugin.cancelAll();
-    if (!daily && !events && !rahu && !birthdays && evening != true) return;
+    final nakath = NakathReminders.instance.items;
+    if (nakath.isEmpty && !daily && !events && !rahu && !birthdays && evening != true) return;
     await _askPermission();
     initTimeZones();
     final loc = tz.getLocation(place.timeZone);
@@ -124,6 +126,7 @@ class NotifyService extends ChangeNotifier {
       evening: evening ?? false,
       comeBack: daily,
     );
+    plan.addAll(planNakathReminders(nakath, DateTime(nowTz.year, nowTz.month, nowTz.day, nowTz.hour, nowTz.minute)));
     // iOS keeps only 64 pending notifications; keep the soonest ones (the
     // plan is made again every time the app opens).
     if (defaultTargetPlatform == TargetPlatform.iOS) plan = soonestFirst(plan, iosPendingLimit);

@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../coins/coin_sheet.dart';
 import '../coins/coin_wallet.dart';
@@ -10,6 +11,7 @@ import '../i18n/lang.dart';
 import '../notify/notify_service.dart';
 import '../notify/reschedule.dart';
 import '../palapala/daily.dart';
+import '../widget/home_widget_sync.dart';
 import 'app_scope.dart';
 import 'theme.dart';
 
@@ -116,9 +118,35 @@ class StarRow extends StatelessWidget {
 }
 
 /// Asks one thing at a time, after a couple of days of use: first the
-/// evening message about tomorrow. Goes away once answered.
-class DailyPromptCard extends StatelessWidget {
+/// evening message about tomorrow, then the home screen widget. Each is
+/// asked once.
+class DailyPromptCard extends StatefulWidget {
   const DailyPromptCard({super.key});
+
+  @override
+  State<DailyPromptCard> createState() => _DailyPromptCardState();
+}
+
+class _DailyPromptCardState extends State<DailyPromptCard> {
+  static const _kWidgetAsked = 'widget_asked';
+  bool _offerWidget = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkWidget();
+  }
+
+  Future<void> _checkWidget() async {
+    if (CoinWallet.instance.daysUsed < 3 || !await canAddHomeWidget()) return;
+    final asked = (await SharedPreferences.getInstance()).getBool(_kWidgetAsked) ?? false;
+    if (mounted && !asked) setState(() => _offerWidget = true);
+  }
+
+  Future<void> _widgetAnswered() async {
+    setState(() => _offerWidget = false);
+    await (await SharedPreferences.getInstance()).setBool(_kWidgetAsked, true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,6 +168,21 @@ class DailyPromptCard extends StatelessWidget {
               await rescheduleNotifications(store);
             },
             onNo: () => n.update(evening: false),
+          );
+        }
+        if (_offerWidget) {
+          return PromptCard(
+            key: const Key('ask_widget'),
+            icon: Icons.widgets_outlined,
+            text: tr('App එක open නොකරම අද දවස phone එකේ මුල් තිරයේ බලන්න පුළුවන්. ඒක දාන්නද?',
+                'You can see your day on the phone\'s home screen without opening the app. Add it?',
+                'App-ஐத் திறக்காமலேயே இன்றைய நாளை முகப்புத் திரையில் பார்க்கலாம். சேர்க்கவா?'),
+            yes: tr('දාන්න', 'Add it', 'சேர்'),
+            onYes: () {
+              _widgetAnswered();
+              addHomeWidget();
+            },
+            onNo: _widgetAnswered,
           );
         }
         return const SizedBox.shrink();

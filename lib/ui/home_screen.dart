@@ -21,6 +21,7 @@ import 'muhurta_screen.dart';
 import 'palm_screen.dart';
 import 'start_guide.dart';
 import '../chat/answers_si.dart';
+import '../chat/chat_day.dart';
 import '../data/relation.dart';
 import '../engine/constants.dart';
 import '../palapala/palapala.dart';
@@ -545,6 +546,12 @@ class _FamilyPage extends StatelessWidget {
   }
 }
 
+/// Today, for the questions page.
+ChatDay chatDayFor(Horoscope h) {
+  final eph = SwephEphemeris();
+  return ChatDay(h: h, today: DateTime.now(), pos: (t) => currentPositions(eph, t));
+}
+
 /// "ප්‍රශ්න අහන්න": ready-written answers from one person's chart.
 class _AskPage extends StatefulWidget {
   const _AskPage();
@@ -645,6 +652,8 @@ class _AskPageState extends State<_AskPage> {
           sections: _sectionsOf(p),
           name: p.name,
           beforeFirstAsk: () => ensureChartView(context, p.id, name: p.name),
+          profileId: p.id,
+          day: () => chatDayFor(horoscopeOf(p)),
           onMore: (g) => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => ResultScreen(profile: p, horoscope: horoscopeOf(p), initialTab: 3, initialGroup: g),
           )),

@@ -15,6 +15,7 @@ import '../report/nakath_report.dart';
 import 'app_scope.dart';
 import 'baby_nakath_screen.dart';
 import 'home_screen.dart';
+import 'remind_button.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
 
@@ -91,6 +92,7 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
               if (isYoungChild((widget.horoscopeFor ?? horoscopeOf)(p), today: widget.today)) p,
           ];
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+            const SavedRemindersCard(),
             for (final b in babies)
               Card(
                 child: ListTile(
@@ -160,10 +162,10 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
               ),
             if (r != null && r.isNotEmpty) ...[
               Text(tr('හොඳම නැකත් ${r.length} ක් හමු වුණා', 'Found ${r.length} good times', '${r.length} நல்ல நேரங்கள் கிடைத்தன'), style: theme.textTheme.titleMedium),
-              _WindowCard(w: r.first),
+              _WindowCard(w: r.first, event: _event),
               if (full)
                 for (final (i, w) in r.skip(1).indexed) ...[
-                  _WindowCard(w: w),
+                  _WindowCard(w: w, event: _event),
                   // One list ad after the 5th time, only in a long list.
                   if (i == 3 && r.length > 6) const AdNativeCard(key: Key('muhurta_native')),
                 ]
@@ -209,14 +211,15 @@ class _MuhurtaScreenState extends State<MuhurtaScreen> {
 }
 
 class _WindowCard extends StatelessWidget {
-  const _WindowCard({required this.w});
+  const _WindowCard({required this.w, required this.event});
+  final MuhurtaEvent event;
   final MuhurtaWindow w;
 
   @override
   Widget build(BuildContext context) {
     const place = LithaPlace();
     return Card(
-      child: ListTile(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [ListTile(
         leading: CircleAvatar(
           backgroundColor: brandGold.withValues(alpha: 0.25),
           child: Text('${w.day.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -229,6 +232,8 @@ class _WindowCard extends StatelessWidget {
           for (var i = 0; i < w.score.clamp(1, 6) - 2; i++) const Icon(Icons.star, color: brandGold, size: 14),
         ]),
       ),
+      RemindButton(event: event, window: w),
+      ]),
     );
   }
 }

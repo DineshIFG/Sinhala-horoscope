@@ -67,6 +67,26 @@ List<WidgetDay> widgetDays({
   return out;
 }
 
+/// Android can add the widget from inside the app (most launchers).
+Future<bool> canAddHomeWidget() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+  try {
+    if (!(await HomeWidget.isRequestPinWidgetSupported() ?? false)) return false;
+    return (await HomeWidget.getInstalledWidgets()).isEmpty;
+  } catch (e) {
+    debugPrint('pin widget: $e');
+    return false;
+  }
+}
+
+Future<void> addHomeWidget() async {
+  try {
+    await HomeWidget.requestPinWidget(qualifiedAndroidName: _androidWidget);
+  } catch (e) {
+    debugPrint('pin widget: $e');
+  }
+}
+
 const _androidWidget = 'lk.lagnachat.app.TodayWidget';
 
 /// iPhone: the widget extension's `kind` and the App Group both the app and
