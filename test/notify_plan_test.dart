@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hadahana/notify/notify_open.dart';
 import 'package:hadahana/notify/notify_plan.dart';
 
 import 'helpers.dart';
@@ -86,5 +87,22 @@ void main() {
       expect(kept[i].at.isBefore(kept[i - 1].at), isFalse);
     }
     expect(soonestFirst(plan.take(3).toList(), 60).length, 3);
+  });
+
+  test('evening message about tomorrow, and two come-back reminders', () {
+    final now = DateTime(2026, 12, 7, 20);
+    final plan = planNotifications(
+        now: now, pos: fakePos, people: [NotifyPerson(chart(3), id: 'a')], daily: false, events: false, birthdays: false, evening: true, comeBack: true);
+    final evening = plan.where((n) => n.id >= 700 && n.id < 710).toList();
+    expect(evening.length, 6); // 19:30 today has passed
+    expect(evening.first.at, DateTime(2026, 12, 8, 19, 30));
+    expect(evening.first.payload, NotifyTarget.tomorrow);
+    final back = plan.where((n) => n.id >= 800).toList();
+    expect(back.map((n) => n.at.day), [17, 28]);
+  });
+
+  test('a morning message opens that person', () {
+    final plan = planNotifications(now: DateTime(2026, 12, 7, 5), pos: fakePos, people: [NotifyPerson(chart(3), id: 'a')], events: false);
+    expect(plan.first.payload, 'today:a');
   });
 }

@@ -29,7 +29,13 @@ import '../share/share_card.dart';
 import 'art_banner.dart';
 
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key, this.positionsAt, this.today, this.horoscopeFor});
+  const TodayScreen({super.key, this.positionsAt, this.today, this.horoscopeFor, this.profileId, this.dayOffset = 0});
+
+  /// Whose day to show first (default: "me").
+  final String? profileId;
+
+  /// 1 opens tomorrow.
+  final int dayOffset;
 
   /// Defaults to Swiss Ephemeris.
   final PositionsAt? positionsAt;
@@ -47,7 +53,7 @@ class TodayScreen extends StatefulWidget {
 class _TodayScreenState extends State<TodayScreen> {
   /// The date shown, and the real today.
   late DateTime _day, _today;
-  String? _profileId;
+  late String? _profileId = widget.profileId;
   final _eph = SwephEphemeris();
 
   PositionsAt get _pos => widget.positionsAt ?? (t) => currentPositions(_eph, t);
@@ -56,7 +62,8 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     final t = widget.today ?? DateTime.now();
-    _day = _today = DateTime(t.year, t.month, t.day);
+    _today = DateTime(t.year, t.month, t.day);
+    _day = DateTime(t.year, t.month, t.day + widget.dayOffset);
     if (widget.today == null) DayWatch.instance.addListener(_dayChanged);
   }
 
@@ -122,11 +129,13 @@ class _TodayScreenState extends State<TodayScreen> {
           profiles: profiles,
           reading: reading,
           dayLabel: dayLabel,
+          isToday: isToday,
           onPick: (id) => setState(() => _profileId = id),
         ),
         DayAreasCard(key: const Key('day_areas'), areas: reading.areas),
       ],
       if (isToday) const DailyGiftCard(),
+      if (isToday && profile != null) const DailyPromptCard(),
       const SizedBox(height: 8),
       if (p.poya != null)
         Card(
@@ -272,7 +281,8 @@ class _LithaCard extends StatelessWidget {
 Widget _stars(int n) => StarRow(n);
 
 class _PersonalCard extends StatelessWidget {
-  const _PersonalCard({required this.profile, required this.profiles, required this.reading, required this.dayLabel, required this.onPick});
+  const _PersonalCard({required this.profile, required this.profiles, required this.reading, required this.dayLabel, required this.onPick, this.isToday = true});
+  final bool isToday;
   final String dayLabel;
   final Profile profile;
   final List<Profile> profiles;
@@ -293,8 +303,8 @@ class _PersonalCard extends StatelessWidget {
             Expanded(
               child: Text(
                   profile.relation == Relation.self
-                      ? tr('ඔයාගේ අද දවස', 'Your day today', 'உங்கள் இன்றைய நாள்')
-                      : tr('${profile.name} ගේ අද දවස', '${profile.name}\'s day', '${profile.name} - இன்று'),
+                      ? (isToday ? tr('ඔයාගේ අද දවස', 'Your day today', 'உங்கள் இன்றைய நாள்') : tr('ඔයාගේ දවස', 'Your day', 'உங்கள் நாள்'))
+                      : tr('${profile.name} ගේ ${isToday ? 'අද දවස' : 'දවස'}', '${profile.name}\'s day', isToday ? '${profile.name} - இன்று' : profile.name),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ),
             _stars(reading.stars),

@@ -7,7 +7,10 @@ import 'package:flutter/material.dart';
 import '../coins/coin_sheet.dart';
 import '../coins/coin_wallet.dart';
 import '../i18n/lang.dart';
+import '../notify/notify_service.dart';
+import '../notify/reschedule.dart';
 import '../palapala/daily.dart';
+import 'app_scope.dart';
 import 'theme.dart';
 
 /// "අද තෑග්ග": days in a row, today's coins and what tomorrow brings.
@@ -110,4 +113,66 @@ class StarRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 1; i <= 5; i++) Icon(i <= n ? Icons.star : Icons.star_border, color: brandGold, size: 16),
       ]);
+}
+
+/// Asks one thing at a time, after a couple of days of use: first the
+/// evening message about tomorrow. Goes away once answered.
+class DailyPromptCard extends StatelessWidget {
+  const DailyPromptCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final n = NotifyService.instance;
+    return ListenableBuilder(
+      listenable: Listenable.merge([n, CoinWallet.instance]),
+      builder: (context, _) {
+        if (!n.supported) return const SizedBox.shrink();
+        if (n.evening == null && CoinWallet.instance.daysUsed >= 2) {
+          final store = AppScope.of(context);
+          return PromptCard(
+            key: const Key('ask_evening'),
+            icon: Icons.nightlight_outlined,
+            text: tr('හෙට දවස කොහොමද කියලා හැමදාම හවස 7.30 ට කියන්නද?', 'Shall we tell you about tomorrow every evening at 7.30?',
+                'தினமும் மாலை 7.30க்கு நாளைய நாளைப் பற்றிச் சொல்லவா?'),
+            yes: tr('ඔව්, කියන්න', 'Yes, please', 'ஆம்'),
+            onYes: () async {
+              await n.update(evening: true);
+              await rescheduleNotifications(store);
+            },
+            onNo: () => n.update(evening: false),
+          );
+        }
+        return const SizedBox.shrink();
+      },
+    );
+  }
+}
+
+/// A question with a yes button and "not now".
+class PromptCard extends StatelessWidget {
+  const PromptCard({super.key, required this.icon, required this.text, required this.yes, required this.onYes, required this.onNo});
+  final IconData icon;
+  final String text, yes;
+  final VoidCallback onYes, onNo;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text, style: const TextStyle(height: 1.45))),
+            ]),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(children: [
+                TextButton(onPressed: onNo, child: Text(tr('එපා', 'No thanks', 'வேண்டாம்'))),
+                TextButton(onPressed: onYes, child: Text(yes, style: const TextStyle(fontWeight: FontWeight.w700))),
+              ]),
+            ),
+          ]),
+        ),
+      );
 }

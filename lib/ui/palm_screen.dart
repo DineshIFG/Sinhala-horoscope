@@ -14,6 +14,7 @@ import '../engine/horoscope.dart';
 import '../i18n/lang.dart';
 import '../palm/palm_data.dart';
 import '../palm/palm_reading.dart';
+import '../share/share_card.dart';
 import 'home_screen.dart' show horoscopeOf;
 import 'palm_sketch.dart';
 
@@ -507,7 +508,27 @@ class PalmResultScreen extends StatelessWidget {
     final hand = answers.hand == PalmHand.right ? tr('දකුණු අත', 'Right hand', 'வலது கை') : tr('වම් අත', 'Left hand', 'இடது கை');
     final shape = answers.chosen.where((x) => x.$1.id == 'shape').map((x) => x.$2).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('මගේ අත', 'My palm', 'என் கை'))),
+      appBar: AppBar(title: Text(tr('මගේ අත', 'My palm', 'என் கை')), actions: [
+        if (chosen.isNotEmpty)
+          Builder(
+            builder: (context) => IconButton(
+              key: const Key('share_palm'),
+              tooltip: tr('Share කරන්න', 'Share', 'பகிர்'),
+              icon: const Icon(Icons.share),
+              onPressed: () => shareCard(
+                context,
+                ShareCard(
+                  kicker: _title,
+                  title: tr('මගේ අත කියන දේ', 'What my palm says', 'என் கை சொல்வது'),
+                  body: shape?.short ?? chosen.first.$2.short,
+                  lines: [for (final (q, o) in chosen.where((x) => x.$1.id != 'shape').take(3)) '${q.part}: ${o.short}'],
+                ),
+                fileName: 'my-palm.png',
+                text: tr('මගේ අත් රේඛා', 'My palm reading', 'என் கைரேகை'),
+              ),
+            ),
+          ),
+      ]),
       bottomNavigationBar: const AdBanner(safeBottom: true),
       body: ListenableBuilder(
         listenable: CoinWallet.instance,

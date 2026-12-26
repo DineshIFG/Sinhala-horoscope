@@ -11,10 +11,14 @@ import '../palapala/daily.dart';
 import '../palapala/remedies.dart';
 import '../i18n/lang.dart';
 import '../palapala/year_ahead.dart';
+import 'notify_open.dart';
 
 class PlannedNotification {
-  const PlannedNotification({required this.id, required this.at, required this.title, required this.body});
+  const PlannedNotification({required this.id, required this.at, required this.title, required this.body, this.payload});
   final int id;
+
+  /// What a tap opens (see [NotifyTarget]).
+  final String? payload;
 
   /// Local wall-clock time (in the litha place's time zone).
   final DateTime at;
@@ -26,7 +30,10 @@ String _stars(int n) => '★' * n + '☆' * (5 - n);
 
 /// One family member whose palapala goes out each morning.
 class NotifyPerson {
-  const NotifyPerson(this.h, {this.label});
+  const NotifyPerson(this.h, {this.label, this.id});
+
+  /// Id of the saved profile, so a tap can open it.
+  final String? id;
   final Horoscope h;
 
   /// "අම්මා", "මම" ... (null: just the name).
@@ -55,6 +62,8 @@ List<PlannedNotification> planNotifications({
   bool rahuAlert = false,
   int rahuBefore = 15,
   bool birthdays = true,
+  bool evening = false,
+  bool comeBack = false,
 }) {
   final out = <PlannedNotification>[];
   final today = DateTime(now.year, now.month, now.day);
@@ -88,11 +97,47 @@ List<PlannedNotification> planNotifications({
             at: at.add(Duration(minutes: k)),
             title: '${people[k].title} ${tr('අද', 'day', 'இன்று')}  ${_stars(r.stars)}',
             body: body.toString(),
+            payload: NotifyTarget.todayOf(people[k].id),
           ));
         }
       } else {
-        out.add(PlannedNotification(id: 100 + i, at: at, title: tr('අද ලිත', 'Today\'s almanac', 'இன்றைய பஞ்சாங்கம்'), body: lithaLine));
+        out.add(PlannedNotification(id: 100 + i, at: at, title: tr('අද ලිත', 'Today\'s almanac', 'இன்றைய பஞ்சாங்கம்'), body: lithaLine, payload: NotifyTarget.today));
       }
+    }
+  }
+
+  // "How is tomorrow?" each evening, for the first person.
+  if (evening && h != null) {
+    for (var i = 0; i < days; i++) {
+      final at = DateTime(today.year, today.month, today.day + i, eveningHour, eveningMinute);
+      if (!at.isAfter(now)) continue;
+      final day = DateTime(today.year, today.month, today.day + i + 1);
+      final r = _readingOn(h, day, pos);
+      out.add(PlannedNotification(
+        id: 700 + i,
+        at: at,
+        title: '${tr('හෙට දවස ඔයාට', 'Your day tomorrow', 'நாளை உங்களுக்கு')}  ${_stars(r.stars)}',
+        body: '${r.text}\n${tr('අද දවස ගියේ කොහොමද? App එකේ ලකුණු කරන්න.', 'How did today go? Mark it in the app.', 'இன்றைய நாள் எப்படிப் போனது? App-இல் குறியுங்கள்.')}',
+        payload: NotifyTarget.tomorrow,
+      ));
+    }
+  }
+
+  // Only two gentle reminders for someone who stops opening the app: every
+  // opening plans again, so these go out only after 10 and 21 quiet days.
+  if (comeBack) {
+    for (final (k, after) in comeBackDays.indexed) {
+      final day = DateTime(today.year, today.month, today.day + after);
+      final r = h == null ? null : _readingOn(h, day, pos);
+      out.add(PlannedNotification(
+        id: 800 + k,
+        at: DateTime(day.year, day.month, day.day, dailyHour, 30),
+        title: r == null
+            ? tr('අද දවස ගැන බලමුද?', 'Shall we look at today?', 'இன்றைய நாளைப் பார்ப்போமா?')
+            : '${tr('අද දවස ඔයාට', 'Your day today', 'இன்று உங்களுக்கு')}  ${_stars(r.stars)}',
+        body: r?.text ?? tr('අද නැකත, රාහු කාලය සහ හැම ලග්නයකම පලාපල බලන්න.', 'See today\'s star, Rahu kalam and every lagna.', 'இன்றைய நட்சத்திரம், ராகு காலம், எல்லா லக்ன பலன்களையும் பாருங்கள்.'),
+        payload: NotifyTarget.today,
+      ));
     }
   }
 
@@ -110,6 +155,7 @@ List<PlannedNotification> planNotifications({
         body: tr('රාහු කාලය $span. අලුත් වැඩක්, ගමනක් හෝ ගනුදෙනුවක් පටන් ගන්න එක මේ වෙලාවෙන් පස්සට දාන්න.',
             'Rahu kalam $span. Put off starting new work, a journey or a deal until it ends.',
             'ராகு காலம் $span. புதிய வேலை, பயணம் அல்லது கொடுக்கல்-வாங்கலை இது முடிந்த பின் தொடங்குங்கள்.'),
+        payload: NotifyTarget.today,
       ));
     }
   }
@@ -130,6 +176,7 @@ List<PlannedNotification> planNotifications({
         body: tr('සුබ උපන්දිනයක්! වයස $age යි. ලබන අවුරුද්ද කොහොමද කියලා app එකේ "ලබන අවුරුද්ද" කොටසේ බලන්න.',
             'Happy birthday! Turning $age. See how the coming year looks in the "Year ahead" part of the app.',
             'பிறந்தநாள் வாழ்த்துகள்! வயது $age. வரும் ஆண்டு எப்படி என்று app-இல் "வரும் ஆண்டு" பகுதியில் பாருங்கள்.'),
+        payload: NotifyTarget.yearOf(people[k].id),
       ));
     }
   }
@@ -151,6 +198,7 @@ List<PlannedNotification> planNotifications({
             if (i.direction != null) tr('දිශාව: ${i.direction}', 'Face: ${i.direction}', 'திசை: ${i.direction}'),
             if (i.steps != null) i.steps!,
           ].join(' · '),
+          payload: NotifyTarget.avurudu,
         ));
       }
     }
@@ -162,7 +210,7 @@ List<PlannedNotification> planNotifications({
       final at = DateTime(day.year, day.month, day.day - 1, 18);
       if (!at.isAfter(now)) continue;
       out.add(PlannedNotification(id: 300 + n++, at: at, title: tr('හෙට $name', 'Tomorrow: $name', 'நாளை: $name'),
-          body: tr('හෙට $name දිනයයි.', 'Tomorrow is $name.', 'நாளை $name.')));
+          body: tr('හෙට $name දිනයයි.', 'Tomorrow is $name.', 'நாளை $name.'), payload: NotifyTarget.tomorrow));
     }
     if (h != null) {
       final y = yearAhead(h, DateTime.utc(today.year, today.month, today.day), pos);
@@ -173,11 +221,21 @@ List<PlannedNotification> planNotifications({
         if (!at.isAfter(now) || at.difference(now).inDays > 60) continue;
         out.add(PlannedNotification(id: 200 + k++, at: at, title: tr('ග්‍රහ මාරුවක්: ${c.graha.si}', 'Planet change: ${c.graha.loc}', 'கிரகப் பெயர்ச்சி: ${c.graha.loc}'),
             body: tr(c.si, '${c.graha.loc} moves into ${rashiL[c.toRashi]} (house ${c.house} from your Moon sign) - ${c.good ? 'good for you' : 'take care'}.',
-                '${c.graha.loc} ${rashiL[c.toRashi]} ராசிக்குப் பெயர்கிறது (உங்கள் ராசியிலிருந்து ${c.house}) - ${c.good ? 'நன்மை' : 'கவனம் தேவை'}.')));
+                '${c.graha.loc} ${rashiL[c.toRashi]} ராசிக்குப் பெயர்கிறது (உங்கள் ராசியிலிருந்து ${c.house}) - ${c.good ? 'நன்மை' : 'கவனம் தேவை'}.'), payload: NotifyTarget.yearOf(people.first.id)));
       }
     }
   }
   return out;
+}
+
+const int eveningHour = 19, eveningMinute = 30;
+
+/// Days without opening the app after which a reminder goes out.
+const List<int> comeBackDays = [10, 21];
+
+DailyReading _readingOn(Horoscope h, DateTime day, PositionsAt pos) {
+  final moon = pos(DateTime.utc(day.year, day.month, day.day, 6, 30))[Graha.chandra]!;
+  return dailyPersonal(h, rashiOf(moon), nakathOf(moon), day: day);
 }
 
 /// iOS drops pending notifications past 64; leave a little room.
