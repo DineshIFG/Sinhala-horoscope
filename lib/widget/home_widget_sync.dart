@@ -50,7 +50,7 @@ List<WidgetDay> widgetDays({
     final good = p.goodTimes.isEmpty ? null : p.goodTimes.first;
     String title;
     if (h != null) {
-      final r = dailyPersonal(h, rashiOf(moon), nakathOf(moon));
+      final r = dailyPersonal(h, rashiOf(moon), nakathOf(moon), day: day);
       final name = h.input.name.isEmpty ? tr('ඔයා', 'You', 'நீங்கள்') : h.input.name;
       title = '$name  ${'★' * r.stars}${'☆' * (5 - r.stars)}';
     } else {
@@ -65,6 +65,26 @@ List<WidgetDay> widgetDays({
     ));
   }
   return out;
+}
+
+/// Android can add the widget from inside the app (most launchers).
+Future<bool> canAddHomeWidget() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+  try {
+    if (!(await HomeWidget.isRequestPinWidgetSupported() ?? false)) return false;
+    return (await HomeWidget.getInstalledWidgets()).isEmpty;
+  } catch (e) {
+    debugPrint('pin widget: $e');
+    return false;
+  }
+}
+
+Future<void> addHomeWidget() async {
+  try {
+    await HomeWidget.requestPinWidget(qualifiedAndroidName: _androidWidget);
+  } catch (e) {
+    debugPrint('pin widget: $e');
+  }
 }
 
 const _androidWidget = 'lk.lagnachat.app.TodayWidget';

@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../chat/chat_store.dart';
 import 'profile.dart';
 
 const int backupSchemaVersion = 1;
@@ -50,6 +51,7 @@ class ProfileStore extends ChangeNotifier {
 
   Future<void> delete(String id) async {
     _items.removeWhere((x) => x.id == id);
+    await ChatStore.clear(id);
     await _persist();
   }
 

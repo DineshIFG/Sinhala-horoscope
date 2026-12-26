@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'ads/ad_service.dart';
 import 'coins/coin_wallet.dart';
+import 'data/day_watch.dart';
+import 'data/diary.dart';
 import 'data/profile_store.dart';
 import 'engine/ephemeris.dart';
 import 'engine/horoscope.dart';
 import 'i18n/lang.dart';
+import 'notify/nakath_reminders.dart';
 import 'notify/notify_service.dart';
 import 'notify/reschedule.dart';
 import 'ui/app_scope.dart';
@@ -29,6 +32,8 @@ Future<void> main() async {
   await AppLook.instance.load();
   await Referral.instance.load();
   await StartGuide.instance.load();
+  await Diary.instance.load();
+  await NakathReminders.instance.load();
   await NotifyService.instance.init();
   // Ads (and their consent form) and the notification permission wait until
   // the language is picked on the very first start.
@@ -37,6 +42,11 @@ Future<void> main() async {
     // Plan the next week of notifications after the first frame.
     Future.delayed(const Duration(seconds: 2), () => rescheduleNotifications(store));
     watchProfilesForNotifications(store);
+    // The app was left open overnight: daily coins and next week's plan.
+    DayWatch.instance.start(() async {
+      await CoinWallet.instance.load();
+      await rescheduleNotifications(store);
+    });
     // Play Store update check (Android release builds only; silent on failure).
     Future.delayed(const Duration(seconds: 3), AppUpdate.instance.check);
   }

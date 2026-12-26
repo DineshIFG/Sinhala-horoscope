@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../ads/ad_service.dart';
 import '../data/avurudu.dart';
+import '../data/day_watch.dart';
 import '../data/profile.dart';
 import '../engine/constants.dart';
 import '../engine/ephemeris.dart';
@@ -14,6 +15,9 @@ import '../engine/panchanga.dart';
 import '../palapala/daily.dart';
 import 'app_scope.dart';
 import 'avurudu_screen.dart';
+import 'daily_cards.dart';
+import 'diary_screen.dart';
+import 'palm_screen.dart' show PalmLessonCard;
 import 'home_screen.dart';
 import 'start_guide.dart';
 import '../data/relation.dart';
@@ -27,7 +31,13 @@ import '../share/share_card.dart';
 import 'art_banner.dart';
 
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key, this.positionsAt, this.today, this.horoscopeFor});
+  const TodayScreen({super.key, this.positionsAt, this.today, this.horoscopeFor, this.profileId, this.dayOffset = 0});
+
+  /// Whose day to show first (default: "me").
+  final String? profileId;
+
+  /// 1 opens tomorrow.
+  final int dayOffset;
 
   /// Defaults to Swiss Ephemeris.
   final PositionsAt? positionsAt;
@@ -43,8 +53,9 @@ class TodayScreen extends StatefulWidget {
 }
 
 class _TodayScreenState extends State<TodayScreen> {
-  late DateTime _day;
-  String? _profileId;
+  /// The date shown, and the real today.
+  late DateTime _day, _today;
+  late String? _profileId = widget.profileId;
   final _eph = SwephEphemeris();
 
   PositionsAt get _pos => widget.positionsAt ?? (t) => currentPositions(_eph, t);
@@ -53,7 +64,26 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     final t = widget.today ?? DateTime.now();
-    _day = DateTime(t.year, t.month, t.day);
+    _today = DateTime(t.year, t.month, t.day);
+    _day = DateTime(t.year, t.month, t.day + widget.dayOffset);
+    if (widget.today == null) DayWatch.instance.addListener(_dayChanged);
+  }
+
+  @override
+  void dispose() {
+    DayWatch.instance.removeListener(_dayChanged);
+    super.dispose();
+  }
+
+  /// A new day began (or the app came back): follow it, unless the user is
+  /// looking at another date.
+  void _dayChanged() {
+    if (!mounted) return;
+    setState(() {
+      final now = DayWatch.instance.day;
+      if (_day == _today) _day = now;
+      _today = now;
+    });
   }
 
   void _move(int days) => setState(() => _day = DateTime(_day.year, _day.month, _day.day + days));
@@ -72,7 +102,11 @@ class _TodayScreenState extends State<TodayScreen> {
     final moonRashi = rashiOf(noon[Graha.chandra]!);
     final moonNakath = nakathOf(noon[Graha.chandra]!);
     final profiles = AppScope.of(context).items;
+    final isToday = _day == _today;
     final profile = profiles.where((x) => x.id == _profileId).firstOrNull ?? myProfile(profiles) ?? profiles.firstOrNull;
+    final reading = profile == null
+        ? null
+        : dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath, day: _day);
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
       const ArtBanner(AppArt.todayBanner, key: Key('today_banner'), height: 110),
@@ -88,18 +122,24 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         IconButton(key: const Key('next_day'), onPressed: () => _move(1), icon: const Icon(Icons.chevron_right)),
       ]),
-      if (profile == null)
+      if (profile == null || reading == null)
         const _NoChartCard()
       else ...[
         const SizedBox(height: 8),
         _PersonalCard(
           profile: profile,
           profiles: profiles,
-          reading: dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath),
+          reading: reading,
           dayLabel: dayLabel,
+          isToday: isToday,
           onPick: (id) => setState(() => _profileId = id),
         ),
+        DayAreasCard(key: const Key('day_areas'), areas: reading.areas),
       ],
+      if (isToday && reading != null && profile?.id == (myProfile(profiles) ?? profiles.first).id)
+        DiaryCard(day: _day, stars: reading.stars),
+      if (isToday) const DailyGiftCard(),
+      if (isToday && profile != null) const DailyPromptCard(),
       const SizedBox(height: 8),
       if (p.poya != null)
         Card(
@@ -120,7 +160,8 @@ class _TodayScreenState extends State<TodayScreen> {
           child: ListTile(
             leading: const Icon(Icons.celebration_outlined),
             title: Text(tr('${av.year} අලුත් අවුරුදු නැකත්', '${av.year} New Year nekath', '${av.year} புத்தாண்டு சுப நேரங்கள்'), style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(tr('උදාව ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'Dawns ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'பிறப்பு ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}')),
+            subtitle: Text('${avuruduLeft(av.dawn, _today)}\n${tr('උදාව ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'Dawns ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'பிறப்பு ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}')}'),
+            isThreeLine: true,
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AvuruduScreen(year: av))),
           ),
@@ -142,12 +183,13 @@ class _TodayScreenState extends State<TodayScreen> {
           outlook: (n) => periodOutlook((widget.horoscopeFor ?? horoscopeOf)(profile), _day, n, _pos),
         ),
       ],
+      if (isToday) PalmLessonCard(day: _day),
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
         child: Text(tr('හැම ලග්නයකටම අද', 'Today for every lagna', 'ஒவ்வொரு லக்னத்திற்கும் இன்று'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       ),
       Text(tr('ඔයාගේ ලග්නය ඔබලා බලන්න. ලග්නය දන්නේ නැත්නම් "මගේ" එකේ ඔයාගේ උපන් විස්තර දාන්න, එතකොට ඔයාටම ගැලපෙන අද දවස උඩින්ම පෙන්වනවා.', 'Tap your lagna. Don\'t know it? Add your birth details under "Me" and your own day shows at the top.', 'உங்கள் லக்னத்தைத் தொடவும். தெரியாவிட்டால் "நான்" பகுதியில் பிறப்பு விவரங்களைச் சேர்க்கவும்.'), style: theme.textTheme.bodySmall),
-      for (final r in dailyAll(moonRashi)) _LagnaTile(r: r, dayLabel: dayLabel),
+      for (final r in dailyAll(moonRashi, day: _day)) _LagnaTile(r: r, dayLabel: dayLabel),
     ]);
   }
 }
@@ -242,12 +284,11 @@ class _LithaCard extends StatelessWidget {
   }
 }
 
-Widget _stars(int n) => Row(mainAxisSize: MainAxisSize.min, children: [
-      for (var i = 1; i <= 5; i++) Icon(i <= n ? Icons.star : Icons.star_border, color: brandGold, size: 16),
-    ]);
+Widget _stars(int n) => StarRow(n);
 
 class _PersonalCard extends StatelessWidget {
-  const _PersonalCard({required this.profile, required this.profiles, required this.reading, required this.dayLabel, required this.onPick});
+  const _PersonalCard({required this.profile, required this.profiles, required this.reading, required this.dayLabel, required this.onPick, this.isToday = true});
+  final bool isToday;
   final String dayLabel;
   final Profile profile;
   final List<Profile> profiles;
@@ -268,8 +309,8 @@ class _PersonalCard extends StatelessWidget {
             Expanded(
               child: Text(
                   profile.relation == Relation.self
-                      ? tr('ඔයාගේ අද දවස', 'Your day today', 'உங்கள் இன்றைய நாள்')
-                      : tr('${profile.name} ගේ අද දවස', '${profile.name}\'s day', '${profile.name} - இன்று'),
+                      ? (isToday ? tr('ඔයාගේ අද දවස', 'Your day today', 'உங்கள் இன்றைய நாள்') : tr('ඔයාගේ දවස', 'Your day', 'உங்கள் நாள்'))
+                      : tr('${profile.name} ගේ ${isToday ? 'අද දවස' : 'දවස'}', '${profile.name}\'s day', isToday ? '${profile.name} - இன்று' : profile.name),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ),
             _stars(reading.stars),

@@ -11,6 +11,8 @@ import 'package:timezone/timezone.dart' as tz;
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
 import '../engine/panchanga.dart';
+import 'nakath_reminders.dart';
+import 'notify_open.dart';
 import 'notify_plan.dart';
 
 class NotifyService extends ChangeNotifier {
@@ -22,6 +24,7 @@ class NotifyService extends ChangeNotifier {
   static const _kHour = 'notify_hour';
   static const _kRahu = 'notify_rahu';
   static const _kBirthdays = 'notify_birthdays';
+  static const _kEvening = 'notify_evening';
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
@@ -33,6 +36,10 @@ class NotifyService extends ChangeNotifier {
   bool rahu = false;
   bool birthdays = true;
 
+  /// "How is tomorrow?" at 19:30. Off until the user says yes; null while
+  /// they have not been asked.
+  bool? evening;
+
   bool get supported =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
@@ -43,6 +50,7 @@ class NotifyService extends ChangeNotifier {
     hour = p.getInt(_kHour) ?? 7;
     rahu = p.getBool(_kRahu) ?? false;
     birthdays = p.getBool(_kBirthdays) ?? true;
+    evening = p.getBool(_kEvening);
     if (!supported) return;
     await _plugin.initialize(
       settings: const InitializationSettings(
@@ -55,8 +63,16 @@ class NotifyService extends ChangeNotifier {
           requestSoundPermission: false,
         ),
       ),
+      onDidReceiveNotificationResponse: (r) => NotifyOpen.instance.open(r.payload),
     );
     _ready = true;
+    // The app was closed and a tap on a notification started it.
+    try {
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) NotifyOpen.instance.open(launch?.notificationResponse?.payload);
+    } catch (e) {
+      debugPrint('notification launch: $e');
+    }
   }
 
   /// Asks the phone for permission to show notifications (Android 13+ and
@@ -74,12 +90,13 @@ class NotifyService extends ChangeNotifier {
         ?.requestPermissions(alert: true, sound: true);
   }
 
-  Future<void> update({bool? daily, bool? events, int? hour, bool? rahu, bool? birthdays}) async {
+  Future<void> update({bool? daily, bool? events, int? hour, bool? rahu, bool? birthdays, bool? evening}) async {
     final p = await SharedPreferences.getInstance();
     if (daily != null) await p.setBool(_kDaily, this.daily = daily);
     if (events != null) await p.setBool(_kEvents, this.events = events);
     if (hour != null) await p.setInt(_kHour, this.hour = hour);
     if (rahu != null) await p.setBool(_kRahu, this.rahu = rahu);
+    if (evening != null) await p.setBool(_kEvening, this.evening = evening);
     if (birthdays != null) await p.setBool(_kBirthdays, this.birthdays = birthdays);
     notifyListeners();
   }
@@ -89,7 +106,8 @@ class NotifyService extends ChangeNotifier {
   Future<void> reschedule(List<NotifyPerson> people, {LithaPlace place = const LithaPlace()}) async {
     if (!_ready) return;
     await _plugin.cancelAll();
-    if (!daily && !events && !rahu && !birthdays) return;
+    final nakath = NakathReminders.instance.items;
+    if (nakath.isEmpty && !daily && !events && !rahu && !birthdays && evening != true) return;
     await _askPermission();
     initTimeZones();
     final loc = tz.getLocation(place.timeZone);
@@ -105,7 +123,10 @@ class NotifyService extends ChangeNotifier {
       events: events,
       rahuAlert: rahu,
       birthdays: birthdays,
+      evening: evening ?? false,
+      comeBack: daily,
     );
+    plan.addAll(planNakathReminders(nakath, DateTime(nowTz.year, nowTz.month, nowTz.day, nowTz.hour, nowTz.minute)));
     // iOS keeps only 64 pending notifications; keep the soonest ones (the
     // plan is made again every time the app opens).
     if (defaultTargetPlatform == TargetPlatform.iOS) plan = soonestFirst(plan, iosPendingLimit);
@@ -124,6 +145,7 @@ class NotifyService extends ChangeNotifier {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: n.title,
         body: n.body,
+        payload: n.payload,
       );
     }
   }

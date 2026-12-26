@@ -5,7 +5,12 @@ import '../coins/coin_sheet.dart';
 import '../data/profile.dart';
 import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
+import '../data/avurudu.dart';
+import '../notify/notify_open.dart';
 import 'app_scope.dart';
+import 'avurudu_screen.dart';
+import 'diary_screen.dart';
+import 'family_today_card.dart';
 import 'porondam_screen.dart';
 import 'profile_form_screen.dart';
 import 'result_screen.dart';
@@ -17,6 +22,7 @@ import 'muhurta_screen.dart';
 import 'palm_screen.dart';
 import 'start_guide.dart';
 import '../chat/answers_si.dart';
+import '../chat/chat_day.dart';
 import '../data/relation.dart';
 import '../engine/constants.dart';
 import '../palapala/palapala.dart';
@@ -50,14 +56,72 @@ class _HomeScreenState extends State<HomeScreen> {
   late int _tab = widget.initialTab ??
       (myProfile(AppScope.of(context).items) == null ? HomeTab.me : HomeTab.today);
 
-  void _go(int i) => setState(() => _tab = i);
+  void _go(int i) => setState(() {
+        _tab = i;
+        // Coming back later from the bottom bar shows today again.
+        _todayProfile = null;
+        _todayOffset = 0;
+      });
+
+  /// Whose day, and which day, the "අද" tab opens on. [_todaySeq] makes a
+  /// fresh page each time one is asked for.
+  String? _todayProfile;
+  int _todayOffset = 0, _todaySeq = 0;
+
+  void _openDay({String? profileId, int offset = 0}) => setState(() {
+        _todayProfile = profileId;
+        _todayOffset = offset;
+        _todaySeq++;
+        _tab = HomeTab.today;
+      });
+
+  @override
+  void initState() {
+    super.initState();
+    NotifyOpen.instance.addListener(_openFromNotification);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openFromNotification());
+  }
+
+  @override
+  void dispose() {
+    NotifyOpen.instance.removeListener(_openFromNotification);
+    super.dispose();
+  }
+
+  /// A notification was tapped: go to the page it is about.
+  void _openFromNotification() {
+    if (!mounted) return;
+    final target = NotifyOpen.instance.take();
+    if (target == null) return;
+    final nav = Navigator.of(context);
+    nav.popUntil((r) => r.isFirst);
+    final (kind, id) = switch (target.split(':')) {
+      [final k, final i] => (k, i),
+      _ => (target, null),
+    };
+    final person = AppScope.of(context).items.where((p) => p.id == id).firstOrNull;
+    switch (kind) {
+      case NotifyTarget.tomorrow:
+        _openDay(offset: 1);
+      case NotifyTarget.avurudu:
+        final y = currentAvurudu(DateTime.now());
+        if (y == null) return _openDay();
+        nav.push(MaterialPageRoute(builder: (_) => AvuruduScreen(year: y)));
+      case NotifyTarget.nakath:
+        nav.push(MaterialPageRoute(builder: (_) => const MuhurtaScreen()));
+      case 'year' when person != null:
+        openResult(context, person, tab: 4);
+      default:
+        _openDay(profileId: person?.id);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const TodayScreen(),
+      TodayScreen(key: ValueKey('today_$_todaySeq'), profileId: _todayProfile, dayOffset: _todayOffset),
       _MePage(onTab: _go),
-      const _FamilyPage(),
+      _FamilyPage(onOpenDay: (id) => _openDay(profileId: id)),
       const PorondamScreen(),
       const _AskPage(),
     ];
@@ -330,6 +394,7 @@ class _QuickActions extends StatelessWidget {
       (Icons.calendar_month_outlined, tr('ලබන අවුරුද්ද', 'The year ahead', 'வரும் ஆண்டு'), () => openResult(context, profile, tab: 4)),
       (Icons.back_hand_outlined, tr('අත් රේඛා බලමු', 'Read my palm', 'கைரேகை பார்ப்போம்'),
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PalmHomeScreen(profile: profile)))),
+      (Icons.menu_book_outlined, tr('මගේ දින පොත', 'My day diary', 'என் நாட்குறிப்பு'), () => openDiary(context)),
     ];
     return GridView.count(
       crossAxisCount: 2,
@@ -426,7 +491,8 @@ class _AddMeCard extends StatelessWidget {
 
 /// "පවුල": everyone except me.
 class _FamilyPage extends StatelessWidget {
-  const _FamilyPage();
+  const _FamilyPage({required this.onOpenDay});
+  final ValueChanged<String> onOpenDay;
 
   @override
   Widget build(BuildContext context) {
@@ -445,6 +511,11 @@ class _FamilyPage extends StatelessWidget {
           ),
         ),
       ),
+      if (items.isNotEmpty)
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          sliver: SliverToBoxAdapter(child: FamilyTodayCard(people: [?myProfile(store.items), ...items], onOpenDay: onOpenDay)),
+        ),
       if (items.isEmpty)
         SliverFillRemaining(
           hasScrollBody: false,
@@ -475,6 +546,12 @@ class _FamilyPage extends StatelessWidget {
         ),
     ]);
   }
+}
+
+/// Today, for the questions page.
+ChatDay chatDayFor(Horoscope h) {
+  final eph = SwephEphemeris();
+  return ChatDay(h: h, today: DateTime.now(), pos: (t) => currentPositions(eph, t));
 }
 
 /// "ප්‍රශ්න අහන්න": ready-written answers from one person's chart.
@@ -577,6 +654,8 @@ class _AskPageState extends State<_AskPage> {
           sections: _sectionsOf(p),
           name: p.name,
           beforeFirstAsk: () => ensureChartView(context, p.id, name: p.name),
+          profileId: p.id,
+          day: () => chatDayFor(horoscopeOf(p)),
           onMore: (g) => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => ResultScreen(profile: p, horoscope: horoscopeOf(p), initialTab: 3, initialGroup: g),
           )),

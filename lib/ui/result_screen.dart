@@ -25,6 +25,7 @@ import 'ask_tab.dart';
 import 'baby_nakath_screen.dart';
 import 'chart_painter.dart';
 import 'extras_widgets.dart';
+import 'home_screen.dart' show chatDayFor;
 import 'theme.dart';
 import '../i18n/lang.dart';
 import '../i18n/plain.dart';
@@ -133,6 +134,8 @@ class _ResultScreenState extends State<ResultScreen> {
                 builder: (context) => AskTab(
                   sections: _sections,
                   name: h.input.name,
+                  profileId: widget.profile?.id,
+                  day: () => chatDayFor(h),
                   onMore: (g) {
                     _group.value = g;
                     DefaultTabController.of(context).animateTo(3);

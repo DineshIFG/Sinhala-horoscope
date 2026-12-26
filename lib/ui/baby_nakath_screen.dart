@@ -16,6 +16,7 @@ import '../palapala/remedies.dart';
 import '../report/nakath_report.dart';
 import 'extras_widgets.dart' show horoscopeKey;
 import 'remedy_widgets.dart';
+import 'remind_button.dart';
 import 'theme.dart';
 import '../i18n/lang.dart';
 import 'art_banner.dart';
@@ -168,8 +169,11 @@ class _EventCard extends StatelessWidget {
             for (final w in e.windows)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('${ymd(w.day)} · ${weekdayL[w.day.weekday]} · ${hm(place, w.span.start)}-${hm(place, w.span.end)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${ymd(w.day)} · ${weekdayL[w.day.weekday]} · ${hm(place, w.span.start)}-${hm(place, w.span.end)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  RemindButton(event: e.event, window: w),
+                ]),
               ),
           ],
         ]),

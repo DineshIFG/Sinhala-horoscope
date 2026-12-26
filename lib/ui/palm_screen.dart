@@ -12,8 +12,10 @@ import '../coins/coin_wallet.dart';
 import '../data/profile.dart';
 import '../engine/horoscope.dart';
 import '../i18n/lang.dart';
+import '../palapala/daily.dart' show dayNumber;
 import '../palm/palm_data.dart';
 import '../palm/palm_reading.dart';
+import '../share/share_card.dart';
 import 'home_screen.dart' show horoscopeOf;
 import 'palm_sketch.dart';
 
@@ -235,6 +237,31 @@ class _PalmGuideScreenState extends State<PalmGuideScreen> {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// "අද ඉගෙන ගන්න": one page of the guide a day. Sinhala only, like the guide.
+class PalmLessonCard extends StatelessWidget {
+  const PalmLessonCard({super.key, required this.day});
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    if (lang != Lang.si) return const SizedBox.shrink();
+    final i = dayNumber(day) % palmGuide.length;
+    final g = palmGuide[i];
+    final theme = Theme.of(context);
+    return Card(
+      key: const Key('palm_lesson'),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+        leading: PalmGuideArt(g, size: 52, thumb: true),
+        title: Text('අද ඉගෙන ගන්න: ${g.title}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(g.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(height: 1.45)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PalmGuideScreen(start: i))),
+      ),
     );
   }
 }
@@ -507,7 +534,27 @@ class PalmResultScreen extends StatelessWidget {
     final hand = answers.hand == PalmHand.right ? tr('දකුණු අත', 'Right hand', 'வலது கை') : tr('වම් අත', 'Left hand', 'இடது கை');
     final shape = answers.chosen.where((x) => x.$1.id == 'shape').map((x) => x.$2).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('මගේ අත', 'My palm', 'என் கை'))),
+      appBar: AppBar(title: Text(tr('මගේ අත', 'My palm', 'என் கை')), actions: [
+        if (chosen.isNotEmpty)
+          Builder(
+            builder: (context) => IconButton(
+              key: const Key('share_palm'),
+              tooltip: tr('Share කරන්න', 'Share', 'பகிர்'),
+              icon: const Icon(Icons.share),
+              onPressed: () => shareCard(
+                context,
+                ShareCard(
+                  kicker: _title,
+                  title: tr('මගේ අත කියන දේ', 'What my palm says', 'என் கை சொல்வது'),
+                  body: shape?.short ?? chosen.first.$2.short,
+                  lines: [for (final (q, o) in chosen.where((x) => x.$1.id != 'shape').take(3)) '${q.part}: ${o.short}'],
+                ),
+                fileName: 'my-palm.png',
+                text: tr('මගේ අත් රේඛා', 'My palm reading', 'என் கைரேகை'),
+              ),
+            ),
+          ),
+      ]),
       bottomNavigationBar: const AdBanner(safeBottom: true),
       body: ListenableBuilder(
         listenable: CoinWallet.instance,

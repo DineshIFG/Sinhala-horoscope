@@ -113,8 +113,8 @@ class SettingsScreen extends StatelessWidget {
           listenable: NotifyService.instance,
           builder: (context, _) {
             final n = NotifyService.instance;
-            Future<void> set({bool? daily, bool? events, int? hour, bool? rahu, bool? birthdays}) async {
-              await n.update(daily: daily, events: events, hour: hour, rahu: rahu, birthdays: birthdays);
+            Future<void> set({bool? daily, bool? events, int? hour, bool? rahu, bool? birthdays, bool? evening}) async {
+              await n.update(daily: daily, events: events, hour: hour, rahu: rahu, birthdays: birthdays, evening: evening);
               await rescheduleNotifications(store);
             }
 
@@ -136,6 +136,15 @@ class SettingsScreen extends StatelessWidget {
                     if (t != null) await set(hour: t.hour);
                   },
                 ),
+              const Divider(height: 1),
+              SwitchListTile(
+                key: const Key('notify_evening'),
+                secondary: const Icon(Icons.nightlight_outlined),
+                title: Text(tr('හවසට හෙට දවස ගැන', 'Tomorrow, each evening', 'மாலையில் நாளைய பலன்')),
+                subtitle: Text(tr('හැමදාම හවස 7.30 ට හෙට දවස කොහොමද කියලා කියනවා', 'Every evening at 7.30, how your next day looks', 'தினமும் மாலை 7.30க்கு நாளைய நாள் எப்படி என்று சொல்லும்')),
+                value: n.evening ?? false,
+                onChanged: (v) => set(evening: v),
+              ),
               const Divider(height: 1),
               SwitchListTile(
                 key: const Key('notify_events'),

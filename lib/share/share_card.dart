@@ -16,7 +16,12 @@ import '../app_info.dart';
 const double shareCardWidth = 360;
 
 class ShareCard extends StatelessWidget {
-  const ShareCard({super.key, required this.kicker, required this.title, required this.body, this.stars, this.lines = const []});
+  const ShareCard({super.key, required this.kicker, required this.title, required this.body, this.stars, this.lines = const [], this.tall = false});
+
+  /// 9:16, the shape of a WhatsApp Status.
+  final bool tall;
+
+  ShareCard asTall() => ShareCard(kicker: kicker, title: title, body: body, stars: stars, lines: lines, tall: true);
 
   /// Small line above the title (date, "porondam").
   final String kicker;
@@ -29,11 +34,12 @@ class ShareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: shareCardWidth,
-      padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
+      constraints: tall ? const BoxConstraints(minHeight: shareCardWidth * 16 / 9) : null,
+      padding: tall ? const EdgeInsets.fromLTRB(28, 56, 28, 56) : const EdgeInsets.fromLTRB(22, 24, 22, 18),
       decoration: BoxDecoration(gradient: headerGradient(Theme.of(context).colorScheme)),
       child: DefaultTextStyle(
         style: const TextStyle(fontFamily: 'NotoSansSinhala', color: Colors.white, fontSize: 14, height: 1.5),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(kicker, style: const TextStyle(color: brandGold, fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.3)),
@@ -83,6 +89,9 @@ String shareText(String what) => tr(
 Future<void> shareCard(BuildContext context, ShareCard card, {required String fileName, required String text}) async {
   final messenger = ScaffoldMessenger.of(context);
   final origin = shareOrigin(context);
+  final tall = await _askShape(context);
+  if (tall == null) return;
+  if (tall) card = card.asTall();
   try {
     final png = await renderWidgetToPng(card, width: shareCardWidth, pixelRatio: 3);
     final r = await SharePlus.instance.share(ShareParams(
@@ -96,6 +105,30 @@ Future<void> shareCard(BuildContext context, ShareCard card, {required String fi
     messenger.showSnackBar(SnackBar(content: Text(tr('Share කරන්න බැරි වුණා: $e', 'Could not share: $e', 'பகிர முடியவில்லை: $e'))));
   }
 }
+
+/// Message picture or full-screen Status picture (null: closed).
+Future<bool?> _askShape(BuildContext context) => showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            key: const Key('share_message'),
+            leading: const Icon(Icons.chat_outlined),
+            title: Text(tr('පණිවිඩයක් විදියට යවන්න', 'Send as a message', 'செய்தியாக அனுப்பு')),
+            onTap: () => Navigator.pop(c, false),
+          ),
+          ListTile(
+            key: const Key('share_status'),
+            leading: const Icon(Icons.smartphone),
+            title: Text(tr('WhatsApp Status එකට දාන්න', 'Put on WhatsApp Status', 'WhatsApp Status-இல் போடு')),
+            subtitle: Text(tr('මුළු තිරයටම ලොකු පින්තූරයක්', 'A full-screen picture', 'முழுத்திரைப் படம்')),
+            onTap: () => Navigator.pop(c, true),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
 
 /// Shares just the invite link (Settings, home).
 Future<void> shareInvite(BuildContext context) async {

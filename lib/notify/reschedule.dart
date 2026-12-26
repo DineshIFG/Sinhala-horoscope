@@ -24,7 +24,7 @@ List<Profile> notifyProfiles(List<Profile> all) {
 Future<void> rescheduleNotifications(ProfileStore store) async {
   try {
     final people = [
-      for (final p in notifyProfiles(store.items)) NotifyPerson(horoscopeOf(p), label: p.relation?.loc),
+      for (final p in notifyProfiles(store.items)) NotifyPerson(horoscopeOf(p), label: p.relation?.loc, id: p.id),
     ];
     await NotifyService.instance.reschedule(people);
   } catch (e) {
