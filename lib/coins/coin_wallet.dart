@@ -56,6 +56,9 @@ class CoinRules {
   /// Opening the app [streakDays] days in a row.
   static const streakDays = 7;
   static const streakBonus = 15;
+
+  /// One missed day is forgiven, at most once in this many days.
+  static const streakGraceEvery = 7;
 }
 
 class CoinWallet extends ChangeNotifier {
@@ -77,6 +80,7 @@ class CoinWallet extends ChangeNotifier {
   int _lastStreakBonus = 0;
 
   static const _kStreak = 'coins_streak';
+  static const _kGrace = 'coins_streak_grace';
 
   int get balance => _balance;
 
@@ -85,6 +89,15 @@ class CoinWallet extends ChangeNotifier {
 
   /// Days in a row the app was opened (today included).
   int get streak => _streak;
+
+  /// Different days the app was opened on, ever.
+  int get daysUsed => _daysUsed;
+  int _daysUsed = 0;
+  static const _kDaysUsed = 'days_used';
+
+  /// Coins for opening the app tomorrow (with the streak bonus when due).
+  int get tomorrowCoins =>
+      CoinRules.dailyBonus + ((_streak + 1) % CoinRules.streakDays == 0 ? CoinRules.streakBonus : 0);
 
   /// Coins given by [load] today for the streak (0 if none).
   int get lastStreakBonus => _lastStreakBonus;
@@ -99,6 +112,7 @@ class CoinWallet extends ChangeNotifier {
     _lastDailyBonus = 0;
     _lastStreakBonus = 0;
     _streak = p.getInt(_kStreak) ?? 0;
+    _daysUsed = p.getInt(_kDaysUsed) ?? 0;
     if (!(p.getBool(_kStarted) ?? false)) {
       _balance += CoinRules.welcomeBonus;
       await p.setBool(_kStarted, true);
@@ -110,7 +124,17 @@ class CoinWallet extends ChangeNotifier {
       _balance += CoinRules.dailyBonus;
       _lastDailyBonus = CoinRules.dailyBonus;
       final yesterday = _day(DateTime(t.year, t.month, t.day - 1));
-      _streak = last == yesterday ? _streak + 1 : 1;
+      if (last == yesterday) {
+        _streak++;
+      } else if (last == _day(DateTime(t.year, t.month, t.day - 2)) && _graceFree(p.getString(_kGrace), t)) {
+        // Exactly one day missed: keep the streak.
+        _streak++;
+        await p.setString(_kGrace, today);
+      } else {
+        _streak = 1;
+      }
+      _daysUsed = (p.getInt(_kDaysUsed) ?? 0) + 1;
+      await p.setInt(_kDaysUsed, _daysUsed);
       if (_streak % CoinRules.streakDays == 0) {
         _balance += CoinRules.streakBonus;
         _lastStreakBonus = CoinRules.streakBonus;
@@ -120,6 +144,13 @@ class CoinWallet extends ChangeNotifier {
     }
     await p.setInt(_kBalance, _balance);
     notifyListeners();
+  }
+
+  static bool _graceFree(String? lastUsed, DateTime now) {
+    final d = lastUsed == null ? null : DateTime.tryParse(lastUsed);
+    return d == null ||
+        DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays >=
+            CoinRules.streakGraceEvery;
   }
 
   Future<SharedPreferences> get _p async => _prefs ??= await SharedPreferences.getInstance();
@@ -222,5 +253,6 @@ class CoinWallet extends ChangeNotifier {
     _lastDailyBonus = 0;
     _lastStreakBonus = 0;
     _streak = 0;
+    _daysUsed = 0;
   }
 }

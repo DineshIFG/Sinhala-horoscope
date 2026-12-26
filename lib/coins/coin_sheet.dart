@@ -87,8 +87,8 @@ Widget _rulesText(BuildContext context) => Text(
     );
 
 /// Seven dots: days opened in a row towards the streak bonus.
-class _StreakRow extends StatelessWidget {
-  const _StreakRow({required this.wallet});
+class StreakRow extends StatelessWidget {
+  const StreakRow({super.key, required this.wallet});
   final CoinWallet wallet;
 
   @override
@@ -115,6 +115,11 @@ class _StreakRow extends StatelessWidget {
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodySmall,
       ),
+      Text(
+        tr('එක දවසක් මඟ ඇරුණත් කමක් නැහැ (සතියකට එක පාරක්).', 'Missing one day is fine (once a week).', 'ஒரு நாள் தவறினாலும் பரவாயில்லை (வாரம் ஒருமுறை).'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
     ]);
   }
 }
@@ -134,7 +139,7 @@ Future<void> showCoinSheet(BuildContext context) => showModalBottomSheet<void>(
             const SizedBox(height: 8),
             _rulesText(sheetContext),
             const SizedBox(height: 12),
-            _StreakRow(wallet: CoinWallet.instance),
+            StreakRow(wallet: CoinWallet.instance),
             const SizedBox(height: 16),
             if (rewardSource.supported)
               FilledButton.icon(

@@ -9,8 +9,39 @@ library;
 import '../engine/constants.dart';
 import '../engine/horoscope.dart';
 import '../i18n/lang.dart';
+import 'daily_texts.dart';
+import 'remedies.dart' show weekdayGraha;
 
 String _trio((String, String, String) x) => tr(x.$1, x.$2, x.$3);
+
+/// The four parts of a day shown with their own stars.
+enum DayArea {
+  work('වැඩ', 'Work', 'வேலை'),
+  money('සල්ලි', 'Money', 'பணம்'),
+  love('ආදරය', 'Love', 'அன்பு'),
+  health('සෞඛ්‍යය', 'Health', 'ஆரோக்கியம்');
+
+  const DayArea(this.si, this.en, this.ta);
+  final String si, en, ta;
+  String get loc => tr(si, en, ta);
+
+  /// Days whose graha helps this area.
+  Set<Graha> get helpers => switch (this) {
+        work => {Graha.ravi, Graha.budha, Graha.shani},
+        money => {Graha.guru, Graha.budha},
+        love => {Graha.shukra, Graha.chandra},
+        health => {Graha.ravi, Graha.kuja},
+      };
+}
+
+class AreaReading {
+  const AreaReading(this.area, this.stars, this.text);
+  final DayArea area;
+
+  /// 1..5.
+  final int stars;
+  final String text;
+}
 
 class DailyReading {
   const DailyReading({
@@ -21,6 +52,7 @@ class DailyReading {
     required this.colour,
     required this.number,
     this.taraText,
+    this.areas = const [],
   });
 
   /// Rashi of the lagna (0 Mesha .. 11 Meena).
@@ -37,6 +69,9 @@ class DailyReading {
 
   /// Personal only: tara bala line.
   final String? taraText;
+
+  /// Work, money, love and health (empty when no date was given).
+  final List<AreaReading> areas;
 }
 
 /// Chandra in each house from the lagna: (stars, Sinhala text).
@@ -98,7 +133,7 @@ const List<String> moonHouseTextTa = [
   'செலவும் களைப்பும் அதிகரிக்கலாம். நன்றாக ஓய்வெடுங்கள். ரகசியங்கள், முக்கிய ஆவணங்களில் கவனம்.',
 ];
 
-/// Lucky colour by the lord of the lagna: (si, en, ta).
+/// Lucky colour of each graha: (si, en, ta).
 const Map<Graha, (String, String, String)> _colour = {
   Graha.ravi: ('තැඹිලි', 'orange', 'ஆரஞ்சு'),
   Graha.chandra: ('සුදු', 'white', 'வெள்ளை'),
@@ -109,7 +144,7 @@ const Map<Graha, (String, String, String)> _colour = {
   Graha.shani: ('තද නිල්', 'dark blue', 'கரு நீலம்'),
 };
 
-/// Lucky number by the lord of the lagna.
+/// Lucky number of each graha.
 const Map<Graha, int> _number = {
   Graha.ravi: 1,
   Graha.chandra: 2,
@@ -136,26 +171,65 @@ const List<(String, bool?)> _tara = [
 /// Tara count (1..9) from the janma nakath to today's nakath.
 int taraOf(int janmaNakath, int todayNakath) => (todayNakath - janmaNakath + 27) % 27 % 9 + 1;
 
-DailyReading dailyForLagna(int lagna, int moonRashi) {
+/// Days since 1970 for a local date: the counter that picks today's wording.
+int dayNumber(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+
+/// Lucky colour of [day] for a lagna whose lord is [lord]: the colour of the
+/// weekday's graha, or the lord's own colour when that graha is its enemy.
+/// TODO(confirm the colour and number rule with an astrologer).
+Graha colourGraha(Graha lord, DateTime? day) {
+  if (day == null) return lord;
+  final g = weekdayGraha[day.weekday]!;
+  return (grahaFriendship[lord]?[g] ?? 0) < 0 ? lord : g;
+}
+
+/// Lucky number of [day]: starts from the lagna lord's number and moves on
+/// with the date, 1..9.
+int luckyNumber(Graha lord, DateTime? day) =>
+    day == null ? _number[lord]! : (_number[lord]! + day.day - 2) % 9 + 1;
+
+List<AreaReading> _areasFor(int house, DateTime day) {
+  final n = dayNumber(day);
+  final graha = weekdayGraha[day.weekday]!;
+  return [
+    for (final a in DayArea.values)
+      () {
+        final stars = (areaStars[house - 1][a.index] + (a.helpers.contains(graha) ? 1 : 0)).clamp(1, 5);
+        final level = stars <= 2 ? 0 : (stars == 3 ? 1 : 2);
+        return AreaReading(a, stars, _trio(areaLines[a.index][level][(n + a.index) % 3]));
+      }(),
+  ];
+}
+
+/// The day's reading for a lagna. With [day] the wording, colour and number
+/// change every day; without it the first wording is used.
+DailyReading dailyForLagna(int lagna, int moonRashi, {DateTime? day}) {
   final house = (moonRashi - lagna + 12) % 12 + 1;
   final (stars, text) = moonHouseText[house - 1];
   final lord = rashiLord[lagna];
+  // Chandra stays in a rashi for 2-3 days, so a step of one wording per day
+  // never repeats inside one stay.
+  final v = day == null ? 0 : dayNumber(day) % (moonHouseMore[house - 1].length + 1);
   return DailyReading(
     lagna: lagna,
     house: house,
     stars: stars,
-    text: tr(text, moonHouseTextEn[house - 1], moonHouseTextTa[house - 1]),
-    colour: _trio(_colour[lord]!),
-    number: _number[lord]!,
+    text: v == 0
+        ? tr(text, moonHouseTextEn[house - 1], moonHouseTextTa[house - 1])
+        : _trio(moonHouseMore[house - 1][v - 1]),
+    colour: _trio(_colour[colourGraha(lord, day)]!),
+    number: luckyNumber(lord, day),
+    areas: day == null ? const [] : _areasFor(house, day),
   );
 }
 
 /// All 12 lagna for a day, given Chandra's rashi that day.
-List<DailyReading> dailyAll(int moonRashi) => [for (var l = 0; l < 12; l++) dailyForLagna(l, moonRashi)];
+List<DailyReading> dailyAll(int moonRashi, {DateTime? day}) =>
+    [for (var l = 0; l < 12; l++) dailyForLagna(l, moonRashi, day: day)];
 
 /// Personal reading: lagna (or Chandra rashi if time unknown) + tara bala.
-DailyReading dailyPersonal(Horoscope h, int moonRashi, int moonNakath) {
-  final base = dailyForLagna(h.firstHouseRashi, moonRashi);
+DailyReading dailyPersonal(Horoscope h, int moonRashi, int moonNakath, {DateTime? day}) {
+  final base = dailyForLagna(h.firstHouseRashi, moonRashi, day: day);
   final t = taraOf(h.janmaNakath, moonNakath);
   final (_, good) = _tara[t - 1];
   final stars = (base.stars + (good == true ? 1 : good == false ? -1 : 0)).clamp(1, 5);
@@ -176,5 +250,6 @@ DailyReading dailyPersonal(Horoscope h, int moonRashi, int moonNakath) {
     colour: base.colour,
     number: base.number,
     taraText: line,
+    areas: base.areas,
   );
 }

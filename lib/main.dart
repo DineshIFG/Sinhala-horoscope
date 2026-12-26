@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'ads/ad_service.dart';
 import 'coins/coin_wallet.dart';
+import 'data/day_watch.dart';
 import 'data/profile_store.dart';
 import 'engine/ephemeris.dart';
 import 'engine/horoscope.dart';
@@ -37,6 +38,11 @@ Future<void> main() async {
     // Plan the next week of notifications after the first frame.
     Future.delayed(const Duration(seconds: 2), () => rescheduleNotifications(store));
     watchProfilesForNotifications(store);
+    // The app was left open overnight: daily coins and next week's plan.
+    DayWatch.instance.start(() async {
+      await CoinWallet.instance.load();
+      await rescheduleNotifications(store);
+    });
     // Play Store update check (Android release builds only; silent on failure).
     Future.delayed(const Duration(seconds: 3), AppUpdate.instance.check);
   }

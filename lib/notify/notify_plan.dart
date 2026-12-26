@@ -76,7 +76,7 @@ List<PlannedNotification> planNotifications({
         final nak = nakathOf(noon[Graha.chandra]!);
         final dayGraha = weekdayGraha[day.weekday]!;
         for (var k = 0; k < people.length; k++) {
-          final r = dailyPersonal(people[k].h, mr, nak);
+          final r = dailyPersonal(people[k].h, mr, nak, day: day);
           final body = StringBuffer(r.text);
           if (r.taraText != null) body.write('\n${r.taraText}');
           body.write(tr('\nසුබ වර්ණය: ${r.colour} · සුබ අංකය: ${r.number}', '\nLucky colour: ${r.colour} · number: ${r.number}',

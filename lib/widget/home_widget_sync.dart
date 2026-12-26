@@ -50,7 +50,7 @@ List<WidgetDay> widgetDays({
     final good = p.goodTimes.isEmpty ? null : p.goodTimes.first;
     String title;
     if (h != null) {
-      final r = dailyPersonal(h, rashiOf(moon), nakathOf(moon));
+      final r = dailyPersonal(h, rashiOf(moon), nakathOf(moon), day: day);
       final name = h.input.name.isEmpty ? tr('ඔයා', 'You', 'நீங்கள்') : h.input.name;
       title = '$name  ${'★' * r.stars}${'☆' * (5 - r.stars)}';
     } else {

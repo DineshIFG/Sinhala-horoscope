@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../ads/ad_service.dart';
 import '../data/avurudu.dart';
+import '../data/day_watch.dart';
 import '../data/profile.dart';
 import '../engine/constants.dart';
 import '../engine/ephemeris.dart';
@@ -14,6 +15,7 @@ import '../engine/panchanga.dart';
 import '../palapala/daily.dart';
 import 'app_scope.dart';
 import 'avurudu_screen.dart';
+import 'daily_cards.dart';
 import 'home_screen.dart';
 import 'start_guide.dart';
 import '../data/relation.dart';
@@ -43,7 +45,8 @@ class TodayScreen extends StatefulWidget {
 }
 
 class _TodayScreenState extends State<TodayScreen> {
-  late DateTime _day;
+  /// The date shown, and the real today.
+  late DateTime _day, _today;
   String? _profileId;
   final _eph = SwephEphemeris();
 
@@ -53,7 +56,25 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     final t = widget.today ?? DateTime.now();
-    _day = DateTime(t.year, t.month, t.day);
+    _day = _today = DateTime(t.year, t.month, t.day);
+    if (widget.today == null) DayWatch.instance.addListener(_dayChanged);
+  }
+
+  @override
+  void dispose() {
+    DayWatch.instance.removeListener(_dayChanged);
+    super.dispose();
+  }
+
+  /// A new day began (or the app came back): follow it, unless the user is
+  /// looking at another date.
+  void _dayChanged() {
+    if (!mounted) return;
+    setState(() {
+      final now = DayWatch.instance.day;
+      if (_day == _today) _day = now;
+      _today = now;
+    });
   }
 
   void _move(int days) => setState(() => _day = DateTime(_day.year, _day.month, _day.day + days));
@@ -72,7 +93,11 @@ class _TodayScreenState extends State<TodayScreen> {
     final moonRashi = rashiOf(noon[Graha.chandra]!);
     final moonNakath = nakathOf(noon[Graha.chandra]!);
     final profiles = AppScope.of(context).items;
+    final isToday = _day == _today;
     final profile = profiles.where((x) => x.id == _profileId).firstOrNull ?? myProfile(profiles) ?? profiles.firstOrNull;
+    final reading = profile == null
+        ? null
+        : dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath, day: _day);
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
       const ArtBanner(AppArt.todayBanner, key: Key('today_banner'), height: 110),
@@ -88,18 +113,20 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         IconButton(key: const Key('next_day'), onPressed: () => _move(1), icon: const Icon(Icons.chevron_right)),
       ]),
-      if (profile == null)
+      if (profile == null || reading == null)
         const _NoChartCard()
       else ...[
         const SizedBox(height: 8),
         _PersonalCard(
           profile: profile,
           profiles: profiles,
-          reading: dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath),
+          reading: reading,
           dayLabel: dayLabel,
           onPick: (id) => setState(() => _profileId = id),
         ),
+        DayAreasCard(key: const Key('day_areas'), areas: reading.areas),
       ],
+      if (isToday) const DailyGiftCard(),
       const SizedBox(height: 8),
       if (p.poya != null)
         Card(
@@ -147,7 +174,7 @@ class _TodayScreenState extends State<TodayScreen> {
         child: Text(tr('හැම ලග්නයකටම අද', 'Today for every lagna', 'ஒவ்வொரு லக்னத்திற்கும் இன்று'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       ),
       Text(tr('ඔයාගේ ලග්නය ඔබලා බලන්න. ලග්නය දන්නේ නැත්නම් "මගේ" එකේ ඔයාගේ උපන් විස්තර දාන්න, එතකොට ඔයාටම ගැලපෙන අද දවස උඩින්ම පෙන්වනවා.', 'Tap your lagna. Don\'t know it? Add your birth details under "Me" and your own day shows at the top.', 'உங்கள் லக்னத்தைத் தொடவும். தெரியாவிட்டால் "நான்" பகுதியில் பிறப்பு விவரங்களைச் சேர்க்கவும்.'), style: theme.textTheme.bodySmall),
-      for (final r in dailyAll(moonRashi)) _LagnaTile(r: r, dayLabel: dayLabel),
+      for (final r in dailyAll(moonRashi, day: _day)) _LagnaTile(r: r, dayLabel: dayLabel),
     ]);
   }
 }
@@ -242,9 +269,7 @@ class _LithaCard extends StatelessWidget {
   }
 }
 
-Widget _stars(int n) => Row(mainAxisSize: MainAxisSize.min, children: [
-      for (var i = 1; i <= 5; i++) Icon(i <= n ? Icons.star : Icons.star_border, color: brandGold, size: 16),
-    ]);
+Widget _stars(int n) => StarRow(n);
 
 class _PersonalCard extends StatelessWidget {
   const _PersonalCard({required this.profile, required this.profiles, required this.reading, required this.dayLabel, required this.onPick});
