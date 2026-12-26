@@ -16,6 +16,8 @@ import '../palapala/daily.dart';
 import 'app_scope.dart';
 import 'avurudu_screen.dart';
 import 'daily_cards.dart';
+import 'diary_screen.dart';
+import 'palm_screen.dart' show PalmLessonCard;
 import 'home_screen.dart';
 import 'start_guide.dart';
 import '../data/relation.dart';
@@ -134,6 +136,8 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         DayAreasCard(key: const Key('day_areas'), areas: reading.areas),
       ],
+      if (isToday && reading != null && profile?.id == (myProfile(profiles) ?? profiles.first).id)
+        DiaryCard(day: _day, stars: reading.stars),
       if (isToday) const DailyGiftCard(),
       if (isToday && profile != null) const DailyPromptCard(),
       const SizedBox(height: 8),
@@ -156,7 +160,8 @@ class _TodayScreenState extends State<TodayScreen> {
           child: ListTile(
             leading: const Icon(Icons.celebration_outlined),
             title: Text(tr('${av.year} අලුත් අවුරුදු නැකත්', '${av.year} New Year nekath', '${av.year} புத்தாண்டு சுப நேரங்கள்'), style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(tr('උදාව ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'Dawns ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'பிறப்பு ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}')),
+            subtitle: Text('${avuruduLeft(av.dawn, _today)}\n${tr('උදාව ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'Dawns ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}', 'பிறப்பு ${avuruduDate(av.dawn)} ${avuruduTime(av.dawn)}')}'),
+            isThreeLine: true,
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AvuruduScreen(year: av))),
           ),
@@ -178,6 +183,7 @@ class _TodayScreenState extends State<TodayScreen> {
           outlook: (n) => periodOutlook((widget.horoscopeFor ?? horoscopeOf)(profile), _day, n, _pos),
         ),
       ],
+      if (isToday) PalmLessonCard(day: _day),
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
         child: Text(tr('හැම ලග්නයකටම අද', 'Today for every lagna', 'ஒவ்வொரு லக்னத்திற்கும் இன்று'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),

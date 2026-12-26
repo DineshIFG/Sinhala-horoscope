@@ -9,6 +9,7 @@ import '../data/avurudu.dart';
 import '../notify/notify_open.dart';
 import 'app_scope.dart';
 import 'avurudu_screen.dart';
+import 'diary_screen.dart';
 import 'family_today_card.dart';
 import 'porondam_screen.dart';
 import 'profile_form_screen.dart';
@@ -393,6 +394,7 @@ class _QuickActions extends StatelessWidget {
       (Icons.calendar_month_outlined, tr('ලබන අවුරුද්ද', 'The year ahead', 'வரும் ஆண்டு'), () => openResult(context, profile, tab: 4)),
       (Icons.back_hand_outlined, tr('අත් රේඛා බලමු', 'Read my palm', 'கைரேகை பார்ப்போம்'),
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PalmHomeScreen(profile: profile)))),
+      (Icons.menu_book_outlined, tr('මගේ දින පොත', 'My day diary', 'என் நாட்குறிப்பு'), () => openDiary(context)),
     ];
     return GridView.count(
       crossAxisCount: 2,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'ads/ad_service.dart';
 import 'coins/coin_wallet.dart';
 import 'data/day_watch.dart';
+import 'data/diary.dart';
 import 'data/profile_store.dart';
 import 'engine/ephemeris.dart';
 import 'engine/horoscope.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
   await AppLook.instance.load();
   await Referral.instance.load();
   await StartGuide.instance.load();
+  await Diary.instance.load();
   await NakathReminders.instance.load();
   await NotifyService.instance.init();
   // Ads (and their consent form) and the notification permission wait until

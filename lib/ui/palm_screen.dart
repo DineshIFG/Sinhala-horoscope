@@ -12,6 +12,7 @@ import '../coins/coin_wallet.dart';
 import '../data/profile.dart';
 import '../engine/horoscope.dart';
 import '../i18n/lang.dart';
+import '../palapala/daily.dart' show dayNumber;
 import '../palm/palm_data.dart';
 import '../palm/palm_reading.dart';
 import '../share/share_card.dart';
@@ -236,6 +237,31 @@ class _PalmGuideScreenState extends State<PalmGuideScreen> {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// "අද ඉගෙන ගන්න": one page of the guide a day. Sinhala only, like the guide.
+class PalmLessonCard extends StatelessWidget {
+  const PalmLessonCard({super.key, required this.day});
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    if (lang != Lang.si) return const SizedBox.shrink();
+    final i = dayNumber(day) % palmGuide.length;
+    final g = palmGuide[i];
+    final theme = Theme.of(context);
+    return Card(
+      key: const Key('palm_lesson'),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+        leading: PalmGuideArt(g, size: 52, thumb: true),
+        title: Text('අද ඉගෙන ගන්න: ${g.title}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(g.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(height: 1.45)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PalmGuideScreen(start: i))),
+      ),
     );
   }
 }

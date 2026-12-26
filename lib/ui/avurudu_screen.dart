@@ -15,6 +15,14 @@ String _two(int n) => n.toString().padLeft(2, '0');
 String avuruduTime(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';
 String avuruduDate(DateTime d) => '${monthL[d.month - 1]} ${d.day} · ${weekdayL[d.weekday]}';
 
+/// "තව දවස් 109 යි", counted in calendar days.
+String avuruduLeft(DateTime dawn, DateTime today) {
+  final n = DateTime.utc(dawn.year, dawn.month, dawn.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  if (n > 0) return tr('අවුරුද්දට තව දවස් $n යි', '$n days to the New Year', 'புத்தாண்டுக்கு இன்னும் $n நாட்கள்');
+  if (n == 0) return tr('අද අලුත් අවුරුද්ද!', 'The New Year is today!', 'இன்று புத்தாண்டு!');
+  return tr('සුබ අලුත් අවුරුද්දක් වේවා!', 'Happy New Year!', 'இனிய புத்தாண்டு நல்வாழ்த்துகள்!');
+}
+
 /// One line per item, for the share card and the share text.
 String avuruduLine(AvuruduItem i) {
   final when = i.at == null
@@ -107,7 +115,34 @@ class _ItemCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(i.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Row(children: [
+            Expanded(child: Text(i.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+            // No card for an item whose time is still unknown.
+            if (i.at != null)
+              Builder(
+                builder: (context) => IconButton(
+                  key: Key('share_avurudu_${i.key}'),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: tr('Share කරන්න', 'Share', 'பகிர்'),
+                  icon: const Icon(Icons.share, size: 18),
+                  onPressed: () => shareCard(
+                    context,
+                    ShareCard(
+                      kicker: tr('අලුත් අවුරුදු නැකත්', 'New Year nekath', 'புத்தாண்டு சுப நேரங்கள்'),
+                      title: i.title,
+                      body: '${avuruduDate(i.day)}\n${avuruduTime(i.at!)}${i.until == null ? '' : ' - ${avuruduTime(i.until!)}'}',
+                      lines: [
+                        if (i.colour != null) tr('වර්ණය: ${i.colour}', 'Colour: ${i.colour}', 'நிறம்: ${i.colour}'),
+                        if (i.direction != null) tr('දිශාව: ${i.direction}', 'Face: ${i.direction}', 'திசை: ${i.direction}'),
+                        if (i.steps != null) i.steps!,
+                      ],
+                    ),
+                    fileName: 'avurudu-${i.key}.png',
+                    text: i.title,
+                  ),
+                ),
+              ),
+          ]),
           const SizedBox(height: 2),
           Text(avuruduDate(i.day), style: theme.textTheme.bodySmall),
           if (i.at != null)
