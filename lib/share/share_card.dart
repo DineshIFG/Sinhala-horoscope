@@ -57,7 +57,10 @@ class ShareCard extends StatelessWidget {
             const Text(appName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(tr('නොමිලේ Play Store එකෙන්', 'Free on Google Play', 'Google Play-ல் இலவசம்'),
+              child: Text(
+                  onIPhone
+                      ? tr('නොමිලේ App Store එකෙන්', 'Free on the App Store', 'App Store-ல் இலவசம்')
+                      : tr('නොමිලේ Play Store එකෙන්', 'Free on Google Play', 'Google Play-ல் இலவசம்'),
                   textAlign: TextAlign.right, style: const TextStyle(fontSize: 11, color: Colors.white70)),
             ),
           ]),

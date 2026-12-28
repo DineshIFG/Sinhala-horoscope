@@ -11,7 +11,17 @@
 /// Not covered: web/index.html and web/manifest.json (web build only).
 library;
 
+import 'package:flutter/foundation.dart';
+
 const String appName = 'LagnaChat';
 
 /// Lower-case, ASCII form used in file names (PDF, share images).
 final String appFileSlug = appName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
+
+/// Shown in Settings (both stores require the link inside the app). The page
+/// is docs/privacy-policy.html, served by GitHub Pages.
+const String privacyPolicyUrl = 'https://dineshifg.github.io/Sinhala-horoscope/privacy-policy.html';
+
+/// Text that names a store or a phone setting must match the phone: Apple
+/// rejects apps that mention other mobile platforms (guideline 2.3.10).
+bool get onIPhone => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
