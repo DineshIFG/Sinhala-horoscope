@@ -1,6 +1,6 @@
 # LagnaChat: App Store listing text
 
-App Store limits: name 30, subtitle 30, promotional text 170, keywords 100 (comma separated,
+App Store limits: name 30, subtitle 30, promotional text 170, keywords 100 bytes (a Tamil letter is 3; comma separated,
 no spaces needed), description 4000.
 
 App Store Connect has **no Sinhala** localization (Tamil was added in 2026). So:
@@ -73,7 +73,7 @@ LagnaChat - ஜாதகம் & பொருத்தம்
 ஜாதகம், திருமணப் பொருத்தம், இன்றைய பலன், ராகு காலம், சுப நேரம் - எளிய தமிழில், இலவசம்.
 
 **Keywords (100):**
-ஜாதகம்,பொருத்தம்,ராசி பலன்,பஞ்சாங்கம்,ராகு காலம்,நல்ல நேரம்,லக்னம்,jathagam,porutham
+ஜாதகம்,பொருத்தம்,jathagam,porutham,rasi palan,panchangam,rahu kalam
 
 **Description:**
 

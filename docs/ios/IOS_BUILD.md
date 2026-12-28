@@ -4,7 +4,7 @@ Cloud eken iOS build karanna bae (Apple eka Mac ekak illanawa). Code eka iOS wal
 lasthi. Oyata thiyena paara dekak:
 
 - **A. Mac ekak thiyenawa nam** (oyage / yaluwekuge / Mac mini rent ekak) → section 2
-- **B. Mac nathuwa: Codemagic** (cloud Mac, maasekata free minutes 500) → section 3
+- **B. Mac nathuwa: Codemagic** (cloud Mac, maasekata free minutes 250, personal account eke witharai) → section 3
 - **C. Developer account nathuwa, oyage iPhone eke test karanna witharak: Sideloadly** (Windows PC eken) → section 0
 
 A, B dekatama kalin section 1 karanna oni. C ekata oni naha.
@@ -113,7 +113,9 @@ lasthi. Widget eka nathuwath app eka hondata wada.
    - Name: `hadahana-asc` (repo eke `codemagic.yaml` eke thiyena namama)
    - Issuer ID, Key ID, `.p8` file eka danna.
 4. Codemagic → **Team settings → Code signing identities → iOS certificates → Generate certificate**
-   (Apple Distribution). Passe **iOS provisioning profiles → Fetch profiles** (App Store, `lk.lagnachat.app`).
+   (Apple Distribution). 
+   Passe developer.apple.com → **Profiles → +** → Distribution: **App Store Connect** → App ID `lk.lagnachat.app` →
+   e certificate eka → Generate. Eeta passe Codemagic → **iOS provisioning profiles → Fetch profiles** (profile ekak Apple eke naththam fetch karanna deyak naha).
 5. Repo eke `codemagic.yaml` eke `APP_STORE_APPLE_ID: "0000000000"` wenuwata section 1 eke Apple ID ankaya danna, commit + push.
 6. Codemagic eke app eka → **Start new build** → workflow `ios-release`. Hari giyoth build eka
    TestFlight ekata yanawa (~20-30 min).

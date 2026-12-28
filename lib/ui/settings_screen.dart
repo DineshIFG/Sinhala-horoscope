@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../coins/coin_sheet.dart';
 import '../coins/coin_wallet.dart';
@@ -11,6 +12,16 @@ import '../i18n/lang.dart';
 import 'look.dart';
 import '../share/share_card.dart';
 import '../app_info.dart';
+
+/// Opens the policy page in the browser; shows the address if that fails.
+Future<void> _openPrivacyPolicy(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  var opened = false;
+  try {
+    opened = await launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+  if (!opened) messenger.showSnackBar(const SnackBar(content: Text(privacyPolicyUrl)));
+}
 
 /// Backup (export / import) and about / licences.
 class SettingsScreen extends StatelessWidget {
@@ -210,13 +221,20 @@ class SettingsScreen extends StatelessWidget {
             subtitle: Text(tr(
               'නම, උපන් දිනය, වේලාව, ස්ථානය මේ phone එකේ විතරයි තියෙන්නේ. අපි ඒවා කිසිම server එකකට යවන්නේ නැහැ. '
                   'නමුත් දැන්වීම් (Google AdMob) පෙන්වන්න Google එකට phone එකේ advertising ID, IP ලිපිනය වගේ device තොරතුරු යනවා. '
-                  'Android Settings → Google → Ads වලින් advertising ID එක reset/delete කරන්න පුළුවන්.',
+                  '${onIPhone ? 'iPhone Settings → Privacy & Security → Tracking වලින් මේක පාලනය කරන්න පුළුවන්.' : 'Android Settings → Google → Ads වලින් advertising ID එක reset/delete කරන්න පුළුවන්.'}',
               'Your name, birth date, time and place stay only on this phone. We do not send them to any server. '
                   'To show ads, Google AdMob receives device data such as the advertising ID and IP address. '
-                  'You can reset or delete the advertising ID in Android Settings → Google → Ads.',
+                  '${onIPhone ? 'You can control this in iPhone Settings → Privacy & Security → Tracking.' : 'You can reset or delete the advertising ID in Android Settings → Google → Ads.'}',
               'பெயர், பிறந்த தேதி, நேரம், இடம் இந்த தொலைபேசியில் மட்டுமே இருக்கும். அவற்றை நாங்கள் எந்த சேவையகத்திற்கும் அனுப்புவதில்லை. '
                   'விளம்பரங்களுக்காக Google AdMob விளம்பர ID, IP முகவரி போன்ற சாதனத் தகவல்களைப் பெறுகிறது. '
-                  'Android Settings → Google → Ads இல் விளம்பர ID-ஐ மீட்டமைக்கலாம் அல்லது நீக்கலாம்.')),
+                  '${onIPhone ? 'iPhone Settings → Privacy & Security → Tracking இல் இதைக் கட்டுப்படுத்தலாம்.' : 'Android Settings → Google → Ads இல் விளம்பர ID-ஐ மீட்டமைக்கலாம் அல்லது நீக்கலாம்.'}')),
+          ),
+          ListTile(
+            key: const Key('privacy_policy'),
+            leading: const Icon(Icons.policy_outlined),
+            title: Text(tr('පෞද්ගලිකත්ව ප්‍රතිපත්තිය (Privacy policy)', 'Privacy policy', 'தனியுரிமைக் கொள்கை')),
+            trailing: const Icon(Icons.open_in_new, size: 18),
+            onTap: () => _openPrivacyPolicy(context),
           ),
           const Divider(height: 1),
           ListTile(
