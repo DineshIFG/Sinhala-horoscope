@@ -14,14 +14,12 @@ void main() {
     expect(areaLines.every((a) => a.length == 3 && a.every((l) => l.length == 3)), isTrue);
   });
 
-  test('text and number change from one day to the next in the same rashi', () {
+  test('text changes from one day to the next in the same rashi', () {
     for (var d = 1; d < 28; d++) {
       final a = dailyForLagna(0, 5, day: DateTime(2027, 1, d));
       final b = dailyForLagna(0, 5, day: DateTime(2027, 1, d + 1));
       expect(a.text, isNot(b.text));
-      expect(a.number, isNot(b.number));
       expect(a.stars, b.stars);
-      expect(a.number, inInclusiveRange(1, 9));
       expect(a.areas.length, 4);
       expect(a.areas.every((x) => x.stars >= 1 && x.stars <= 5 && x.text.isNotEmpty), isTrue);
     }

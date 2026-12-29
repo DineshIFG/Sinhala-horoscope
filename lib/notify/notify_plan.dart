@@ -8,6 +8,7 @@ import '../engine/constants.dart';
 import '../engine/horoscope.dart';
 import '../engine/panchanga.dart';
 import '../palapala/daily.dart';
+import '../palapala/lucky.dart';
 import '../palapala/remedies.dart';
 import '../i18n/lang.dart';
 import '../palapala/year_ahead.dart';
@@ -83,9 +84,10 @@ List<PlannedNotification> planNotifications({
           'Star: ${nakathL[p.nakath]}. Rahu kalam $rahu.', 'நட்சத்திரம்: ${nakathL[p.nakath]}. ராகு காலம் $rahu.');
       if (people.isNotEmpty) {
         final nak = nakathOf(noon[Graha.chandra]!);
+        final lucky = LuckyDay(day, pos);
         final dayGraha = weekdayGraha[day.weekday]!;
         for (var k = 0; k < people.length; k++) {
-          final r = dailyPersonal(people[k].h, mr, nak, day: day);
+          final r = dailyPersonal(people[k].h, mr, nak, day: day, lucky: lucky);
           final body = StringBuffer(r.text);
           if (r.taraText != null) body.write('\n${r.taraText}');
           body.write(tr('\nසුබ වර්ණය: ${r.colour} · සුබ අංකය: ${r.number}', '\nLucky colour: ${r.colour} · number: ${r.number}',
