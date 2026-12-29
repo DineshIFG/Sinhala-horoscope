@@ -13,6 +13,7 @@ import '../engine/ephemeris.dart';
 import '../engine/horoscope.dart';
 import '../engine/panchanga.dart';
 import '../palapala/daily.dart';
+import '../palapala/lucky.dart';
 import 'app_scope.dart';
 import 'avurudu_screen.dart';
 import 'daily_cards.dart';
@@ -98,6 +99,7 @@ class _TodayScreenState extends State<TodayScreen> {
       return Center(child: Text(tr('ලිත ගණනය කරන්න බැරි වුණා: $e', 'Could not calculate the almanac: $e', 'பஞ்சாங்கம் கணக்கிட முடியவில்லை: $e')));
     }
     final noon = _pos(DateTime.utc(_day.year, _day.month, _day.day, 6, 30));
+    final lucky = LuckyDay(_day, _pos);
     final dayLabel = '${_day.year} ${monthL[_day.month - 1]} ${_day.day}';
     final moonRashi = rashiOf(noon[Graha.chandra]!);
     final moonNakath = nakathOf(noon[Graha.chandra]!);
@@ -106,7 +108,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final profile = profiles.where((x) => x.id == _profileId).firstOrNull ?? myProfile(profiles) ?? profiles.firstOrNull;
     final reading = profile == null
         ? null
-        : dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath, day: _day);
+        : dailyPersonal((widget.horoscopeFor ?? horoscopeOf)(profile), moonRashi, moonNakath, day: _day, lucky: lucky);
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
       const ArtBanner(AppArt.todayBanner, key: Key('today_banner'), height: 110),
@@ -189,7 +191,7 @@ class _TodayScreenState extends State<TodayScreen> {
         child: Text(tr('හැම ලග්නයකටම අද', 'Today for every lagna', 'ஒவ்வொரு லக்னத்திற்கும் இன்று'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       ),
       Text(tr('ඔයාගේ ලග්නය ඔබලා බලන්න. ලග්නය දන්නේ නැත්නම් "මගේ" එකේ ඔයාගේ උපන් විස්තර දාන්න, එතකොට ඔයාටම ගැලපෙන අද දවස උඩින්ම පෙන්වනවා.', 'Tap your lagna. Don\'t know it? Add your birth details under "Me" and your own day shows at the top.', 'உங்கள் லக்னத்தைத் தொடவும். தெரியாவிட்டால் "நான்" பகுதியில் பிறப்பு விவரங்களைச் சேர்க்கவும்.'), style: theme.textTheme.bodySmall),
-      for (final r in dailyAll(moonRashi, day: _day)) _LagnaTile(r: r, dayLabel: dayLabel),
+      for (final r in dailyAll(moonRashi, day: _day, lucky: lucky)) _LagnaTile(r: r, dayLabel: dayLabel),
     ]);
   }
 }

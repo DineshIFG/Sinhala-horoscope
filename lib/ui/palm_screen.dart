@@ -12,7 +12,7 @@ import '../coins/coin_wallet.dart';
 import '../data/profile.dart';
 import '../engine/horoscope.dart';
 import '../i18n/lang.dart';
-import '../palapala/daily.dart' show dayNumber;
+import '../palapala/lucky.dart' show dayNumber;
 import '../palm/palm_data.dart';
 import '../palm/palm_reading.dart';
 import '../share/share_card.dart';
